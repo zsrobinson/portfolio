@@ -2,6 +2,7 @@
 //
 // one file so every site shares the same settings. add it with:
 //   <script async src="https://zsrobinson.com/rabbit.js"></script>
+// then list the site below: this file does nothing on a site that isn't listed.
 //
 // nothing is stored in the browser: no cookies, no local or session storage.
 // events go to posthog through rabbit.zsrobinson.com. there are no user
@@ -11,16 +12,33 @@
   var TOKEN = "phc_uboP6POq6PrWyGwG2fyrmJ6vyP0tflbKqW9cNFxTZqF";
   var HOST = "https://rabbit.zsrobinson.com";
 
-  // skip local development
-  if (/^(localhost|127\.|0\.0\.0\.0|\[::1\])|\.local$/.test(location.hostname)) {
-    return;
-  }
+  // what each site sends. local development and preview deployments have
+  // other hostnames, so they send nothing.
+  //   open:      pageviews, speed, time on page, and clicks with the text and
+  //              link of what was clicked. for sites that show only my content.
+  //   masked:    the same, but a click says only what kind of element it was.
+  //              for tools that show a visitor's own files, writing or name.
+  //   pageviews: pageviews and nothing else.
+  var SITES = {
+    "zsrobinson.com": "open",
+    "terpoutages.zsrobinson.com": "open",
+    "tweaklist.org": "masked",
+    "hareware.zsrobinson.com": "masked",
+    "batpu2.zsrobinson.com": "masked",
+    "suite.zsrobinson.com": "masked",
+    "streetscape.zsrobinson.com": "masked",
+    "kidpix.zsrobinson.com": "masked",
+    "matchaflavou.red": "pageviews",
+  };
+
+  var mode = SITES[location.hostname.replace(/^www\./, "")];
+  if (!mode) return;
 
   // posthog's standard loader: queues calls until the library arrives
   // prettier-ignore
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 
-  window.posthog.init(TOKEN, {
+  var options = {
     api_host: HOST,
     ui_host: "https://us.posthog.com",
     defaults: "2026-08-30",
@@ -37,5 +55,21 @@
       }
       return event;
     },
-  });
+  };
+
+  if (mode === "masked") {
+    options.mask_all_text = true;
+    options.mask_all_element_attributes = true;
+  }
+
+  if (mode === "pageviews") {
+    options.autocapture = false;
+    options.rageclick = false;
+    options.capture_pageleave = false;
+    options.capture_performance = false;
+    options.capture_heatmaps = false;
+    options.capture_dead_clicks = false;
+  }
+
+  window.posthog.init(TOKEN, options);
 })();

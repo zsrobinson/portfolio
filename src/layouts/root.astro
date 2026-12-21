@@ -100,6 +100,13 @@ const trimmedDescription =
         />
       )
     }
+
+    <!-- posthog analytics, running beside umami while the two are compared -->
+    {
+      process.env.NODE_ENV !== "development" && (
+        <script is:inline async src="/rabbit.js" />
+      )
+    }
   </head>
 
   <body>

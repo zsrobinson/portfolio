@@ -16,8 +16,9 @@
   // other hostnames, so they send nothing.
   //   open:      pageviews, speed, time on page, and clicks with the text and
   //              link of what was clicked. for sites that show only my content.
-  //   masked:    the same, but a click says only what kind of element it was.
-  //              for tools that show a visitor's own files, writing or name.
+  //   masked:    the same, but a click says only what kind of element it was,
+  //              and addresses are cut at the ?. for tools that show a
+  //              visitor's own files, writing or name.
   //   pageviews: pageviews and nothing else.
   var SITES = {
     "zsrobinson.com": "open",
@@ -38,6 +39,27 @@
   // prettier-ignore
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 
+  // cuts every address in an event: at the # on all sites, at the ? on masked ones
+  var cut = mode === "masked" ? /[?#].*$/ : /#.*$/;
+  function trim(value, depth) {
+    if (!value || typeof value !== "object" || depth > 6) return;
+    for (var key in value) {
+      var item = value[key];
+      if (typeof item === "string" && /^https?:\/\//.test(item)) {
+        value[key] = item.replace(cut, "");
+      } else if (key === "$heatmap_data" && item && typeof item === "object") {
+        var byPage = {};
+        for (var url in item) {
+          var page = url.replace(cut, "");
+          byPage[page] = (byPage[page] || []).concat(item[url]);
+        }
+        value[key] = byPage;
+      } else {
+        trim(item, depth + 1);
+      }
+    }
+  }
+
   var options = {
     api_host: HOST,
     ui_host: "https://us.posthog.com",
@@ -46,13 +68,11 @@
     person_profiles: "never",
     disable_session_recording: true,
     disable_surveys: true,
-    // some of the tools keep what you're working on in the url fragment,
-    // so it never leaves the page
+    // the part of an address after # never leaves the page: some of the tools
+    // keep what you're working on there. masked sites also drop everything
+    // after ?, which can hold what a visitor searched for.
     before_send: function (event) {
-      var props = event && event.properties;
-      if (props && typeof props.$current_url === "string") {
-        props.$current_url = props.$current_url.split("#")[0];
-      }
+      if (event && event.properties) trim(event.properties, 0);
       return event;
     },
   };

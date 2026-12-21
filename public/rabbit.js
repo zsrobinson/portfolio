@@ -26,14 +26,29 @@
     "tweaklist.org": "masked",
     "hareware.zsrobinson.com": "masked",
     "batpu2.zsrobinson.com": "masked",
-    "suite.zsrobinson.com": "masked",
     "streetscape.zsrobinson.com": "masked",
     "kidpix.zsrobinson.com": "masked",
     "matchaflavou.red": "pageviews",
   };
 
-  var mode = SITES[location.hostname.replace(/^www\./, "")];
+  // sites where only some pages count. events from any other page are dropped.
+  var ONLY = {
+    // hareware's public tools. the editorial board's pages stay out.
+    "hareware.zsrobinson.com": ["/generate", "/custom", "/magazine", "/print", "/words", "/email"],
+  };
+
+  var site = location.hostname.replace(/^www\./, "");
+  var mode = SITES[site];
   if (!mode) return;
+  var only = ONLY[site];
+
+  function counted(path) {
+    if (!only) return true;
+    for (var i = 0; i < only.length; i++) {
+      if (path === only[i] || path.indexOf(only[i] + "/") === 0) return true;
+    }
+    return false;
+  }
 
   // posthog's standard loader: queues calls until the library arrives
   // prettier-ignore
@@ -72,7 +87,9 @@
     // keep what you're working on there. masked sites also drop everything
     // after ?, which can hold what a visitor searched for.
     before_send: function (event) {
-      if (event && event.properties) trim(event.properties, 0);
+      if (!event || !event.properties) return event;
+      if (!counted(event.properties.$pathname || location.pathname)) return null;
+      trim(event.properties, 0);
       return event;
     },
   };
@@ -81,6 +98,9 @@
     options.mask_all_text = true;
     options.mask_all_element_attributes = true;
   }
+
+  // heatmap data is sent in batches that can span two pages
+  if (only) options.capture_heatmaps = false;
 
   if (mode === "pageviews") {
     options.autocapture = false;

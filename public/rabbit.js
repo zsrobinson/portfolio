@@ -14,12 +14,11 @@
 
   // what each site sends. local development and preview deployments have
   // other hostnames, so they send nothing.
-  //   open:      pageviews, speed, time on page, and clicks with the text and
-  //              link of what was clicked. for sites that show only my content.
-  //   masked:    the same, but a click says only what kind of element it was,
-  //              and addresses are cut at the ?. for tools that show a
-  //              visitor's own files, writing or name.
-  //   pageviews: pageviews and nothing else.
+  //   open:   pageviews, speed, time on page, and clicks with the text and
+  //           link of what was clicked. for sites that show only my content.
+  //   masked: the same, but a click says only where it was and what kind of
+  //           element it hit, and addresses are cut at the ?. for tools that
+  //           show a visitor's own files, writing or name.
   var SITES = {
     "zsrobinson.com": "open",
     "terpoutages.zsrobinson.com": "open",
@@ -28,7 +27,6 @@
     "batpu2.zsrobinson.com": "masked",
     "streetscape.zsrobinson.com": "masked",
     "kidpix.zsrobinson.com": "masked",
-    "matchaflavou.red": "pageviews",
   };
 
   // sites where only some pages count. events from any other page are dropped.
@@ -83,12 +81,20 @@
     person_profiles: "never",
     disable_session_recording: true,
     disable_surveys: true,
+    // blanks the ids ad networks add to links (gclid, fbclid and so on)
+    mask_personal_data_properties: true,
     // the part of an address after # never leaves the page: some of the tools
     // keep what you're working on there. masked sites also drop everything
     // after ?, which can hold what a visitor searched for.
     before_send: function (event) {
       if (!event || !event.properties) return event;
       if (!counted(event.properties.$pathname || location.pathname)) return null;
+      // a pageview also describes the page before it, which may not count
+      if (!counted(event.properties.$prev_pageview_pathname || location.pathname)) {
+        for (var key in event.properties) {
+          if (key.indexOf("$prev_pageview_") === 0) delete event.properties[key];
+        }
+      }
       trim(event.properties, 0);
       return event;
     },
@@ -101,15 +107,6 @@
 
   // heatmap data is sent in batches that can span two pages
   if (only) options.capture_heatmaps = false;
-
-  if (mode === "pageviews") {
-    options.autocapture = false;
-    options.rageclick = false;
-    options.capture_pageleave = false;
-    options.capture_performance = false;
-    options.capture_heatmaps = false;
-    options.capture_dead_clicks = false;
-  }
 
   window.posthog.init(TOKEN, options);
 })();

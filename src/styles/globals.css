@@ -1,15 +1,19 @@
 /*
- * Two typefaces: a serif for anything to be read, and Cascadia for the short
- * things around it, such as names, headings, dates, code and drawings.
+ * One typeface for anything to be read, and Cascadia for what is typed: the
+ * drawings, code and dates. Text comes in four sizes, which are 0.875,
+ * 1, 1.25 and 1.625rem.
  */
 html {
-  --font-body: "Source Serif 4 Variable", Georgia, serif;
+  --font-body: "Schibsted Grotesk Variable", system-ui, sans-serif;
   --font-mono: "Cascadia Mono Variable", Menlo, monospace;
 
   /* the column beside an article or a list, and the space between the two */
   --aside: 14rem;
   --gutter: 4rem;
 
+  --ink: #000000;
+
+  color: light-dark(#000000, #e6e6e6);
   font-family: var(--font-body);
   font-size: 17px;
   line-height: 1.55;
@@ -19,10 +23,19 @@ html {
   html {
     color-scheme: dark;
   }
+
+  /* most of these are diagrams on white, which glare on a dark page */
+  img {
+    filter: brightness(0.88);
+  }
 }
 
+/*
+ * An ink of the same hue, but light enough to read in the dark. It is set on
+ * every element, rather than on the page, so that it follows whichever one
+ * changes `--ink`.
+ */
 * {
-  /* an ink of the same hue, but light enough to read in the dark */
   --readable-ink: light-dark(
     var(--ink),
     oklch(from var(--ink) max(l, 0.74) c h)
@@ -34,6 +47,7 @@ body {
   max-width: 1280px;
   margin: 0 auto;
   padding: 1rem clamp(1rem, 4vw, 3rem) 1.5rem;
+  overflow-wrap: break-word;
 }
 
 h1,
@@ -43,32 +57,33 @@ h4,
 h5,
 h6 {
   margin: 2.25rem 0 0;
-  font-family: var(--font-mono);
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 h1 {
   margin: 0;
   font-size: 1.625rem;
+  letter-spacing: -0.02em;
 }
 h2 {
   font-size: 1.25rem;
 }
-h3 {
-  font-size: 1.0625rem;
+
+/* a heading with a link across from it */
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
 }
-h4,
-h5,
-h6 {
-  font-size: 1rem;
+.heading > * {
+  margin: 0;
 }
 
-p,
-li {
-  max-width: 70ch;
-}
 p {
+  max-width: 38rem;
   margin: 1rem 0;
 }
 li > ul,
@@ -89,15 +104,16 @@ pre,
 code {
   font-family: var(--font-mono);
 }
-time {
-  font-size: 0.875rem;
-}
+time,
 code {
   font-size: 0.875em;
 }
 
 hr {
-  border-style: solid;
+  color: inherit;
+  margin: 2.5rem 0 1.5rem;
+  border: 0;
+  border-top: 2px dashed currentColor;
 }
 
 blockquote {

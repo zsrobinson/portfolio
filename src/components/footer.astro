@@ -1,20 +1,19 @@
 ---
-import HorizontalRule from "./horizontal-rule.astro";
 import Socials from "./socials.astro";
 
 const currentYear = new Date().getFullYear();
 
 // prettier-ignore
 const logo = [
-  '                _    _                   ',
-  '  _______ _ ___| |__(_)_ _  ___ ___ _ _  ',
-  ' |_ (_-< `_/ _ \\  _ \\ | ` \\(_-</ _ \\ ` \\ ',
-  ' /__/__/_| \\___/_,__/_|_||_/__/\\___/_||_|',
+  '               _    _                   ',
+  ' _______ _ ___| |__(_)_ _  ___ ___ _ _  ',
+  '|_ (_-< `_/ _ \\  _ \\ | ` \\(_-</ _ \\ ` \\ ',
+  '/__/__/_| \\___/_,__/_|_||_/__/\\___/_||_|',
 ].join("\n");
 ---
 
 <footer>
-  <HorizontalRule />
+  <hr />
 
   <div>
     <pre aria-hidden="true" set:text={logo} />
@@ -33,7 +32,7 @@ const logo = [
 <style>
   footer {
     margin-top: 3rem;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
   div {
     display: flex;
@@ -43,7 +42,9 @@ const logo = [
     gap: 1rem 3rem;
   }
   pre {
+    max-width: 100%;
     margin: 0;
+    overflow: hidden;
     font-size: 0.75rem;
     line-height: 1;
   }

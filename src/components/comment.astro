@@ -31,13 +31,14 @@ if (!success) return;
     > on {data.time.toISOString().split("T")[0]}:
   </summary>
 
-  <div class="comment-content" set:html={data.text} />
-  {data.kids?.map((kid) => <Astro.self id={kid} />)}
+  <div class="thread">
+    <div class="comment-content" set:html={data.text} />
+    {data.kids?.map((kid) => <Astro.self id={kid} />)}
+  </div>
 </details>
 
 <style>
   summary {
-    font-family: var(--font-mono);
     font-size: 0.875rem;
     cursor: pointer;
   }
@@ -54,7 +55,7 @@ if (!success) return;
     margin: 1rem 0 0.5rem;
   }
 
-  ::details-content {
+  .thread {
     padding-left: 1.75rem;
     border-left: 1px solid;
   }

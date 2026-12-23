@@ -2,12 +2,11 @@
 import { Image } from "astro:assets";
 import { getCollection, type CollectionEntry } from "astro:content";
 import Comments from "~/components/comments.astro";
-import HorizontalRule from "~/components/horizontal-rule.astro";
 import Model from "~/components/model.astro";
 import Shelf from "~/components/shelf.astro";
 import Socials from "~/components/socials.astro";
 import Root from "~/layouts/root.astro";
-import { slugify, toShelf } from "~/lib/utils";
+import { excerpt, slugify, toShelf } from "~/lib/utils";
 
 export async function getStaticPaths() {
   const posts = await getCollection("posts");
@@ -17,7 +16,8 @@ export async function getStaticPaths() {
   }));
 }
 
-const { data, render, body, slug } = Astro.props as CollectionEntry<"posts">;
+const post = Astro.props as CollectionEntry<"posts">;
+const { data, render, slug } = post;
 const { Content, headings, remarkPluginFrontmatter } = await render();
 const sections = headings.filter((heading) => heading.depth === 2);
 const mins = remarkPluginFrontmatter.minutesRead.split(" ")[0];
@@ -30,7 +30,7 @@ const posts = (await getCollection("posts"))
 
 <Root
   title={data.title + " · Zachary Robinson"}
-  description={body}
+  description={excerpt(post, 30)}
   keywords={data.tags}
   parent="Posts"
   ogImage={`/og/posts/${slug}.png`}
@@ -97,7 +97,7 @@ const posts = (await getCollection("posts"))
         <Content />
       </article>
 
-      <HorizontalRule />
+      <hr />
 
       <p>
         Thanks for reading! If you enjoyed this post, please consider sharing
@@ -121,13 +121,15 @@ const posts = (await getCollection("posts"))
 <style>
   .columns {
     display: grid;
-    grid-template-columns: var(--aside) minmax(0, 38rem);
+    grid-template-columns: var(--aside) minmax(0, 36rem);
     gap: 2rem var(--gutter);
   }
 
   aside {
-    font-family: var(--font-mono);
     font-size: 0.875rem;
+  }
+  aside time {
+    font-size: inherit;
   }
   aside p {
     margin: 0.75rem 0;
@@ -138,7 +140,10 @@ const posts = (await getCollection("posts"))
     width: fit-content;
   }
   .model {
-    height: 200px;
+    width: 180px;
+    height: 172px;
+    /* most models leave some room at the sides */
+    margin-left: -1.25rem;
   }
   nav {
     position: sticky;
@@ -155,19 +160,6 @@ const posts = (await getCollection("posts"))
     text-decoration: underline;
   }
 
-  .columns :global(p),
-  .columns :global(li) {
-    max-width: none;
-  }
-
-  h1 {
-    font-size: 1.75rem;
-    line-height: 1.2;
-  }
-  article + :global(.hr) {
-    margin: 2.5rem 0 1.5rem;
-  }
-
   @media (max-width: 800px) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
@@ -175,13 +167,15 @@ const posts = (await getCollection("posts"))
     /* the date and tags beside the model, so the title stays close */
     aside {
       display: grid;
-      grid-template-columns: 8rem 1fr;
+      grid-template-columns: 6rem 1fr;
       align-content: center;
       gap: 0 1.5rem;
     }
     .model {
       grid-row: span 2;
-      height: 8rem;
+      width: 6rem;
+      height: 6rem;
+      margin: 0;
     }
     aside p {
       margin: 0;

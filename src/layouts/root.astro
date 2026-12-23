@@ -25,14 +25,6 @@ const {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImageURL = new URL(ogImage, Astro.site);
-
-// prettier-ignore
-const cleanDescription =
-  description?.split("\n\n").join(" ").split("\n").join("");
-const trimmedDescription =
-  cleanDescription && cleanDescription.length > 200
-    ? cleanDescription.slice(0, 197) + "..."
-    : description;
 ---
 
 <!doctype html>
@@ -49,14 +41,14 @@ const trimmedDescription =
     <!-- primary meta tags -->
     <title>{title}</title>
     <meta name="title" content={title} />
-    <meta name="description" content={trimmedDescription} />
+    <meta name="description" content={description} />
     <link rel="canonical" href={canonicalURL} />
     <meta name="keywords" content={keywords?.join(", ")} />
     {noIndex && <meta name="robots" content="noindex" />}
 
     <!-- open graph tags -->
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={trimmedDescription} />
+    <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImageURL} />
     <meta property="og:type" content="article" />
     <meta property="og:url" content={canonicalURL} />
@@ -65,31 +57,7 @@ const trimmedDescription =
     <meta property="twitter:image" content={ogImageURL} />
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:title" content={title} />
-    <meta property="twitter:description" content={trimmedDescription} />
-
-    <!-- light/dark mode script -->
-    <script is:inline>
-      const media = window.matchMedia("(prefers-color-scheme: dark)");
-
-      // set theme before react loads to avoid flash of incorrect theme
-      const theme = localStorage.getItem("theme");
-
-      if (theme === "dark" || (!theme && media.matches)) {
-        document.documentElement.classList.add("dark");
-      }
-
-      // update class when user changes system theme
-      media.addEventListener("change", (e) => {
-        // if user has already set a theme, don't change it
-        if (localStorage.getItem("theme") !== null) return;
-
-        if (e.matches) {
-          document.documentElement.classList.add("dark");
-        } else {
-          document.documentElement.classList.remove("dark");
-        }
-      });
-    </script>
+    <meta property="twitter:description" content={description} />
 
     <!-- umami analytics -->
     {

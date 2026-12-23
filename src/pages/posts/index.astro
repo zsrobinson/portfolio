@@ -14,21 +14,9 @@ posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
   ogImage="/og/posts.png"
   noIndex
 >
-  <header>
+  <header class="heading">
     <h1>Posts ({posts.length})</h1>
     <a href="/tags">tags &gt;</a>
   </header>
   <Shelf items={posts.map(toShelf)} />
 </Root>
-
-<style>
-  header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-  header a {
-    font-family: var(--font-mono);
-    font-size: 1rem;
-  }
-</style>

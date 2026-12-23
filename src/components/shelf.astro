@@ -18,13 +18,10 @@ const { items } = Astro.props;
 
 <ul>
   {
-    items.map(({ title, href, text, date, model, ink = "#000000" }) => (
-      <li style={`--ink: ${ink}`}>
+    items.map(({ title, href, text, date, model, ink }) => (
+      <li style={ink && `--ink: ${ink}`}>
         <a href={href} target={href?.startsWith("/") ? undefined : "_blank"}>
-          <div class="model">{model && <Model name={model} ink={ink} />}</div>
-          <span class="ledge" aria-hidden="true">
-            {"-".repeat(80)}
-          </span>
+          <div class="model">{model && <Model name={model} />}</div>
           <strong>{title}</strong>
         </a>
         {date && (
@@ -50,14 +47,9 @@ const { items } = Astro.props;
 
   .model {
     height: clamp(140px, 22svh, 200px);
-  }
-
-  .ledge {
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    font-family: var(--font-mono);
-    line-height: 1.25;
+    margin-bottom: 0.5rem;
+    padding-bottom: 2px;
+    border-bottom: 2px dashed;
   }
 
   a {
@@ -68,8 +60,6 @@ const { items } = Astro.props;
 
   strong {
     display: block;
-    font-family: var(--font-mono);
-    font-size: 1rem;
     line-height: 1.35;
     text-wrap: balance;
   }
@@ -83,8 +73,17 @@ const { items } = Astro.props;
   }
 
   p {
-    margin: 0.25rem 0 0;
-    font-size: 0.9375rem;
+    margin: 0.125rem 0 0;
+    font-size: 0.875rem;
     line-height: 1.4;
+  }
+
+  @media (max-width: 600px) {
+    ul {
+      gap: 1.5rem 1.25rem;
+    }
+    .model {
+      height: 116px;
+    }
   }
 </style>

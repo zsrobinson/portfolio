@@ -41,7 +41,7 @@ const projects = (await getCollection("projects"))
   </section>
 
   <section>
-    <header>
+    <header class="heading">
       <h2>Latest Posts</h2>
       <a href="/posts">all &gt;</a>
     </header>
@@ -60,39 +60,28 @@ const projects = (await getCollection("projects"))
   </section>
 
   <section>
-    <header>
+    <header class="heading">
       <h2>Projects</h2>
       <a href="https://github.com/zsrobinson" target="_blank">all &gt;</a>
     </header>
     <Shelf
       items={projects.map(({ data }) => ({
-        ...data,
-        date: undefined,
+        title: data.title,
         text: data.summary,
         href: data.deploymentURL ?? data.sourceCodeURL,
+        model: data.model,
+        ink: data.ink,
       }))}
     />
   </section>
 </Root>
 
 <style>
-  h1,
-  h2 {
-    margin: 0;
-  }
-
   section + section {
     margin-top: 1.5rem;
   }
-  section > header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 0.25rem;
-  }
-  section > header a {
-    font-family: var(--font-mono);
-    font-size: 1rem;
+  .heading {
+    margin-bottom: 0.375rem;
   }
 
   .intro {
@@ -112,6 +101,7 @@ const projects = (await getCollection("projects"))
     margin: 0;
     padding: 0;
     line-height: 1.4;
+    text-wrap: pretty;
   }
 
   @media (max-width: 1000px) {

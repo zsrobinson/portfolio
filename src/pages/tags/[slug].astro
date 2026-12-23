@@ -29,15 +29,9 @@ const { tag, posts } = Astro.props as {
 ---
 
 <Root title={`${tag} · Zachary Robinson`} parent="Posts" noIndex>
-  <h1>#{slugify(tag)} ({posts.length})</h1>
+  <header class="heading">
+    <h1>#{slugify(tag)} ({posts.length})</h1>
+    <a href="/tags">all &gt;</a>
+  </header>
   <PostList posts={posts} />
-  <p class="all"><a href="/tags">all tags &gt;</a></p>
 </Root>
-
-<style>
-  .all {
-    margin-top: 2rem;
-    font-family: var(--font-mono);
-    font-size: 1rem;
-  }
-</style>

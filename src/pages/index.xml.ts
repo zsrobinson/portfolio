@@ -1,6 +1,7 @@
 import { getCollection } from "astro:content";
 import rss from "@astrojs/rss";
 import type { APIRoute } from "astro";
+import { excerpt } from "~/lib/utils";
 
 export const GET: APIRoute = async (context) => {
   const posts = await getCollection("posts");
@@ -19,7 +20,7 @@ export const GET: APIRoute = async (context) => {
         title: post.data.title,
         pubDate: post.data.date,
         link: `/posts/${post.slug}/`,
-        description: post.body.split(" ").slice(0, 50).join(" ") + "...",
+        description: excerpt(post, 50),
       }))
       .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime()),
   });

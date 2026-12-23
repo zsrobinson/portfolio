@@ -27,7 +27,7 @@ const pages: Record<string, { title: string; description: string }> = {
 
 for (const post of posts) {
   const title = post.data.title;
-  const description = excerpt(post, 42).replace(/\W+$/, "") + "…";
+  const description = excerpt(post, 42);
 
   pages["posts/" + post.slug] = { title, description };
 }
@@ -44,14 +44,14 @@ export const { getStaticPaths, GET } = OGImageRoute({
 
     font: {
       title: {
-        families: ["Cascadia Mono"],
+        families: ["Schibsted Grotesk"],
         weight: "Bold",
         lineHeight: 1.2,
         color: [0, 0, 0],
       },
 
       description: {
-        families: ["Source Serif 4"],
+        families: ["Schibsted Grotesk"],
         weight: "Normal",
         lineHeight: 1.5,
         color: [0, 0, 0],
@@ -59,8 +59,8 @@ export const { getStaticPaths, GET } = OGImageRoute({
     },
 
     fonts: [
-      "https://cdn.jsdelivr.net/fontsource/fonts/source-serif-4@latest/latin-400-normal.ttf",
-      "https://cdn.jsdelivr.net/fontsource/fonts/cascadia-mono@latest/latin-700-normal.ttf",
+      "https://cdn.jsdelivr.net/fontsource/fonts/schibsted-grotesk@latest/latin-400-normal.ttf",
+      "https://cdn.jsdelivr.net/fontsource/fonts/schibsted-grotesk@latest/latin-700-normal.ttf",
     ],
   }),
 });

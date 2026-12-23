@@ -1,12 +1,16 @@
 ---
 import type { ModelName } from "~/lib/ascii/models";
 
-/** An ASCII model, which fills the width and height that it is given. */
+/**
+ * An ASCII model, which fills the width and height that it is given. Its ink
+ * comes from the elements around it unless it has one of its own.
+ */
 export type Props = { name: ModelName; ink?: string };
-const { name, ink = "#000000" } = Astro.props;
+const { name, ink } = Astro.props;
 ---
 
-<canvas data-model={name} style={`--ink: ${ink}`} aria-hidden="true"></canvas>
+<canvas data-model={name} style={ink && `--ink: ${ink}`} aria-hidden="true"
+></canvas>
 
 <style>
   canvas {
@@ -50,7 +54,7 @@ const { name, ink = "#000000" } = Astro.props;
       const piece: Piece = {
         stage,
         index,
-        turn: 0.5,
+        turn: 0.2,
         tip: 0.2,
         spin: 0,
         hovered: false,
@@ -61,8 +65,7 @@ const { name, ink = "#000000" } = Astro.props;
     });
 
   function draw(piece: Piece) {
-    const name = piece.stage.canvas.dataset.model as ModelName;
-    piece.points ??= new Float32Array(models[name]().points);
+    if (!piece.points) return;
     piece.stage.draw(piece.points, piece.turn + piece.spin, piece.tip);
   }
 
@@ -70,7 +73,7 @@ const { name, ink = "#000000" } = Astro.props;
   function move(piece: Piece, time: number) {
     const { turn: wasTurn, tip: wasTip, spin: wasSpin } = piece;
     // sway in place, or look at the pointer when there is one
-    let turn = 0.55 + Math.sin(time / 2600 + piece.index * 0.9) * 0.35;
+    let turn = 0.2 + Math.sin(time / 2600 + piece.index * 0.9) * 0.2;
     let tip = 0.2;
     if (pointer) {
       const box = piece.stage.canvas.getBoundingClientRect();
@@ -89,7 +92,6 @@ const { name, ink = "#000000" } = Astro.props;
     else piece.spin = (piece.spin % (Math.PI * 2)) * 0.8;
 
     return (
-      !piece.points ||
       Math.abs(piece.turn - wasTurn) + Math.abs(piece.tip - wasTip) > 0.001 ||
       piece.spin !== wasSpin
     );
@@ -109,7 +111,19 @@ const { name, ink = "#000000" } = Astro.props;
   function update() {
     cancelAnimationFrame(frame);
     visible.forEach(draw);
-    if (!still.matches && visible.size) frame = requestAnimationFrame(tick);
+    build();
+  }
+
+  /** Builds the models one frame at a time, so that a full shelf can't jam. */
+  function build() {
+    const next = [...visible].find((piece) => !piece.points);
+    if (next) {
+      const name = next.stage.canvas.dataset.model as ModelName;
+      next.points = new Float32Array(models[name]().points);
+      draw(next);
+      frame = requestAnimationFrame(build);
+    } else if (!still.matches && visible.size)
+      frame = requestAnimationFrame(tick);
   }
 
   const watcher = new IntersectionObserver((entries) => {

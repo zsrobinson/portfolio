@@ -15,7 +15,7 @@ const { posts } = Astro.props;
         </time>
         <div>
           <a href={`/posts/${post.slug}`}>{post.data.title}</a>
-          <p>{excerpt(post, 100)}</p>
+          <p>{excerpt(post, 22)}</p>
         </div>
       </li>
     ))
@@ -32,20 +32,14 @@ const { posts } = Astro.props;
     display: grid;
     grid-template-columns: var(--aside) minmax(0, 1fr);
     gap: 0 var(--gutter);
+    align-items: baseline;
     margin-top: 1.5rem;
-    max-width: none;
   }
   a {
-    font-family: var(--font-mono);
-    font-size: 1rem;
     font-weight: 700;
   }
   p {
-    display: -webkit-box;
     margin: 0.25rem 0 0;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
   @media (max-width: 800px) {
     li {

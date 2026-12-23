@@ -3,6 +3,7 @@
 export type Props = { parent?: string };
 const { parent } = Astro.props;
 
+const path = Astro.url.pathname.replace(/\/$/, "");
 const links = [
   { name: "posts", href: "/posts" },
   { name: "rss", href: "/index.xml" },
@@ -18,7 +19,13 @@ const links = [
       links.map(({ name, href }) => (
         <a
           href={href}
-          aria-current={parent?.toLowerCase() === name ? "true" : undefined}
+          aria-current={
+            path === href
+              ? "page"
+              : parent?.toLowerCase() === name
+                ? "true"
+                : undefined
+          }
         >
           {name}
         </a>
@@ -47,9 +54,12 @@ const links = [
     display: flex;
     gap: 1.25rem;
   }
+  /* the section that this page is in, which still leads somewhere */
   [aria-current] {
     color: inherit;
     font-weight: 700;
+  }
+  [aria-current="page"] {
     text-decoration: none;
   }
 </style>

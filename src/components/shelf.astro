@@ -36,10 +36,15 @@ const { items } = Astro.props;
 </ul>
 
 <style>
+  /* five to a row at most */
   ul {
+    --gap: 1.5rem;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(180px, 44%), 1fr));
-    gap: 2rem 1.75rem;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(140px, (100% - 4 * var(--gap)) / 5), 1fr)
+    );
+    gap: 2rem var(--gap);
     list-style: none;
     margin: 0;
     padding: 0;
@@ -61,6 +66,7 @@ const { items } = Astro.props;
   strong {
     display: block;
     line-height: 1.35;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
@@ -78,10 +84,13 @@ const { items } = Astro.props;
     line-height: 1.4;
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 700px) {
     ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1.5rem 1.25rem;
     }
+  }
+  @media (max-width: 600px) {
     .model {
       height: 116px;
     }

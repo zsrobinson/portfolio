@@ -1,4 +1,4 @@
-import { fit } from "./canvas";
+import { bracket, fit } from "./canvas";
 import { STRIDE } from "./solid";
 
 /** Characters from faintest to heaviest. */
@@ -32,8 +32,11 @@ export class Stage {
     this.context = canvas.getContext("2d")!;
   }
 
-  /** Draws the model turned by `turn` and tipped by `tip`, in radians. */
-  draw(points: Float32Array, turn: number, tip: number) {
+  /**
+   * Draws the model turned by `turn` and tipped by `tip`, in radians. One that
+   * is `picked` has brackets around it.
+   */
+  draw(points: Float32Array, turn: number, tip: number, picked: boolean) {
     this.size = fit(this.canvas);
     this.columns = Math.floor(this.size.width / CELL.width);
     this.rows = Math.floor(this.size.height / CELL.height);
@@ -48,6 +51,7 @@ export class Stage {
     this.project(points, turn, tip);
     this.fillGaps();
     this.print();
+    if (picked) bracket(this.canvas, getComputedStyle(this.canvas).color);
   }
 
   private stamp() {

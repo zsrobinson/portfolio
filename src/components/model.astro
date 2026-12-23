@@ -43,6 +43,7 @@ const { name, ink } = Astro.props;
     tip: number;
     spin: number;
     hovered: boolean;
+    focused: boolean;
   };
 
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -64,21 +65,26 @@ const { name, ink } = Astro.props;
         tip: 0.2,
         spin: 0,
         hovered: false,
+        focused: false,
       };
       pieces.set(canvas, piece);
-      link.addEventListener("pointerenter", () => {
-        piece.hovered = true;
+      const pick = (change: Partial<Piece>) => {
+        Object.assign(piece, change);
+        draw(piece);
         wake();
-      });
-      link.addEventListener("pointerleave", () => {
-        piece.hovered = false;
-        wake();
-      });
+      };
+      link.addEventListener("pointerenter", () => pick({ hovered: true }));
+      link.addEventListener("pointerleave", () => pick({ hovered: false }));
+      link.addEventListener("focus", () =>
+        pick({ focused: link.matches(":focus-visible") }),
+      );
+      link.addEventListener("blur", () => pick({ focused: false }));
     });
 
   function draw(piece: Piece) {
     if (!piece.points) return;
-    piece.stage.draw(piece.points, piece.turn + piece.spin, piece.tip);
+    const picked = piece.hovered || piece.focused;
+    piece.stage.draw(piece.points, piece.turn + piece.spin, piece.tip, picked);
   }
 
   /** Turns a model a little, and says whether that is enough to redraw it. */

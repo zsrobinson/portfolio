@@ -15,11 +15,9 @@
 </style>
 
 <script>
-  import { fit } from "~/lib/ascii/canvas";
-  import { inkFor, ROWS, Street } from "~/lib/ascii/street";
+  import { bracket, fit, TYPE } from "~/lib/ascii/canvas";
+  import { inkFor, Street } from "~/lib/ascii/street";
 
-  const HEIGHT = 13;
-  const WIDTH = 7.05;
   const STEP = 1000 / 8;
 
   const canvas = document.querySelector<HTMLCanvasElement>("#baltimore")!;
@@ -33,12 +31,12 @@
     const { width, height, ratio } = fit(canvas);
     if (!width) return;
     // the brackets take up two characters on either side
-    street.columns = Math.floor(width / WIDTH) - 4;
-    left = (width - street.columns * WIDTH) / 2;
+    street.columns = Math.floor(width / TYPE.width) - 4;
+    left = (width - street.columns * TYPE.width) / 2;
 
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, width, height);
-    context.font = `500 12px ${getComputedStyle(canvas).fontFamily}`;
+    context.font = `500 ${TYPE.size}px ${getComputedStyle(canvas).fontFamily}`;
     context.textAlign = "center";
     context.textBaseline = "middle";
 
@@ -46,21 +44,12 @@
     street.cells.forEach((cell, at) => {
       if (!cell || cell.character === " ") return;
       context.fillStyle = inkFor(cell.ink, dark.matches);
-      const x = left + ((at % street.columns) + 0.5) * WIDTH;
-      const y = (Math.floor(at / street.columns) + 0.5) * HEIGHT;
+      const x = left + ((at % street.columns) + 0.5) * TYPE.width;
+      const y = (Math.floor(at / street.columns) + 0.5) * TYPE.height;
       context.fillText(cell.character, x, y);
     });
 
-    context.fillStyle = inkFor("line", dark.matches);
-    for (let row = 0; row < ROWS; row++) {
-      const end = row === 0 || row === ROWS - 1;
-      const y = (row + 0.5) * HEIGHT;
-      [...(end ? "+-" : "|")].forEach((character, i) => {
-        const x = (i + 0.5) * WIDTH;
-        context.fillText(character, x, y);
-        context.fillText(character, width - x, y);
-      });
-    }
+    bracket(canvas, inkFor("line", dark.matches));
   }
 
   let timer = 0;
@@ -84,13 +73,13 @@
   still.addEventListener("change", update);
   dark.addEventListener("change", draw);
   document.fonts
-    .load(`500 12px ${getComputedStyle(canvas).fontFamily}`)
+    .load(`500 ${TYPE.size}px ${getComputedStyle(canvas).fontFamily}`)
     .then(draw);
 
   // the crab follows the pointer, and is pleased to be tapped
   function follow(event: PointerEvent) {
     const x = event.clientX - canvas.getBoundingClientRect().left - left;
-    street.pointer = x / WIDTH - 4;
+    street.pointer = x / TYPE.width - 4;
   }
   canvas.addEventListener("pointermove", follow);
   canvas.addEventListener("pointerdown", (event) => {

@@ -1,7 +1,8 @@
 /**
  * A few blocks of Baltimore in typed characters: rowhouses with marble steps,
  * the Bromo Seltzer tower, and the Domino Sugars sign across the harbor. It
- * keeps Baltimore's time, so the windows and the sign light up after dark.
+ * keeps Baltimore's time, so the windows and the sign light up after dark, under
+ * the moon as it looks that night.
  */
 
 /** Light mode's colour, then dark mode's. */
@@ -23,7 +24,7 @@ export const inkFor = (ink: Ink, dark: boolean) => INKS[ink][dark ? 1 : 0];
 
 type Cell = { character: string; ink: Ink };
 
-export const ROWS = 15;
+const ROWS = 15;
 /** The row the buildings stand on. */
 const PAVEMENT = 12;
 const HOUSE = 9;
@@ -79,7 +80,7 @@ const DOMINO = [
 const TAXI = ["   _nn_   ", " _|_[]_|__", " \\_______/"];
 const CLOUD = ["  .--.   ", " (    ).  ", "(___.___) "];
 const SUN = ["\\|/", "-O-", "/|\\"];
-const MOON = [" .-.", "( ( ", " '-'"];
+const MOON = [" .-. ", "(###)", " '-' "];
 
 const TIME_ZONE = "America/New_York";
 const LATITUDE = 39.29;
@@ -97,6 +98,12 @@ function isNight(now: Date) {
     Math.sin(latitude) * Math.sin(north) +
     Math.cos(latitude) * Math.cos(north) * Math.cos(around);
   return height < Math.sin(-2 * rad);
+}
+
+/** How far the moon is from one new moon to the next, from 0 to 1. */
+function moonPhase(now: Date) {
+  const newMoon = Date.UTC(2000, 0, 6, 18, 14);
+  return ((((now.getTime() - newMoon) / 864e5 / 29.530589) % 1) + 1) % 1;
 }
 
 export class Street {
@@ -148,7 +155,7 @@ export class Street {
     const tower = houses * HOUSE;
     const harbor = tower + TOWER;
 
-    this.sky(night, harbor);
+    this.sky(now, night, harbor);
     this.harbor(night, harbor);
 
     this.stamp(BROMO, tower, PAVEMENT - BROMO.length, "brown");
@@ -195,7 +202,7 @@ export class Street {
     });
   }
 
-  private sky(night: boolean, harbor: number) {
+  private sky(now: Date, night: boolean, harbor: number) {
     const { columns, frame } = this;
     if (night) {
       for (let i = 2; i < columns; i += 5) {
@@ -207,7 +214,7 @@ export class Street {
           "faint",
         );
       }
-      this.stamp(MOON, harbor + SIGN - 3, 0, "gold");
+      this.moon(moonPhase(now), harbor + SIGN - 4);
     } else {
       this.stamp(SUN, harbor + SIGN - 3, 0, "gold");
       for (const [from, y] of [
@@ -222,6 +229,21 @@ export class Street {
       const wings = Math.floor(frame / 3) % 2 ? "v" : "^";
       this.put(columns - Math.floor(gull), 1, wings, "line");
     }
+  }
+
+  /** The moon, with the part of it that the sun isn't on left faint. */
+  private moon(phase: number, left: number) {
+    // the edge of the shadow, going from one side to the other and back
+    const shadow = 1.05 * Math.cos(phase * 2 * Math.PI);
+    const side = phase < 0.5 ? 1 : -1;
+    MOON.forEach((line, y) =>
+      [...line].forEach((character, x) => {
+        // the top and bottom are about half as wide as the middle
+        const lit = (x / 2 - 1) * side > shadow * (y === 1 ? 1 : 0.55);
+        if (character === " " || (character === "#" && !lit)) return;
+        this.put(left + x, y, character, lit ? "gold" : "faint");
+      }),
+    );
   }
 
   private harbor(night: boolean, from: number) {

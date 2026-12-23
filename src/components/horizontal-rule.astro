@@ -1,5 +1,5 @@
 <p aria-hidden class="hr">
-  --------------------------------------------------------------------------------
+  {"-".repeat(160)}
 </p>
 
 <style>
@@ -7,6 +7,9 @@
     height: 1rem;
     /* overflow-wrap: break-word; */
     overflow: hidden;
+    white-space: nowrap;
+    /* or the font joins the dashes into a solid line */
+    font-variant-ligatures: none;
     /* color: var(--tx-3); */
     width: 100%;
   }

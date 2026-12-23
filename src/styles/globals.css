@@ -1,11 +1,11 @@
 /* define other variables */
 html {
-  --font-mono: "Menlo", monospace;
+  --font-mono: "Cascadia Code Variable", "Menlo", monospace;
   --font-display: "Apple Garamond", "Times New Roman", serif;
 }
 
 html {
-  font-family: "Menlo", monospace;
+  font-family: var(--font-mono);
   font-size: 16px;
   line-height: 1.5;
 }
@@ -17,6 +17,10 @@ body {
   padding: 1rem 4ch;
   margin: 0 auto;
   max-width: 76ch;
+}
+
+body.wide {
+  max-width: 1184px;
 }
 
 hr {

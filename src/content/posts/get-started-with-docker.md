@@ -2,6 +2,8 @@
 title: "How to Get Started with Docker"
 date: 2022-06-08
 tags: ["Explainer", "Linux", "Docker"]
+model: containers
+ink: "#C01F1F"
 ---
 
 A few months ago, I made a post outlining some of the things I did with docker on an old desktop computer running Linux on it. While that was more of a high-level overview of the process, this will be a more detailed tutorial of the process of creating your first few Docker containers.

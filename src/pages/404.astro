@@ -1,11 +1,23 @@
 ---
+import Model from "~/components/model.astro";
 import Root from "~/layouts/root.astro";
 ---
 
 <Root title="Not Found · Zachary Robinson">
+  <div>
+    <Model name="lens" ink="#D43D00" />
+  </div>
   <h1>404</h1>
   <p>We looked high and low, but couldn’t find that link.</p>
   <p>
     Check the address again or <a href="/">head back home</a>.
   </p>
 </Root>
+
+<style>
+  div {
+    width: 260px;
+    height: 240px;
+    margin-bottom: 1rem;
+  }
+</style>

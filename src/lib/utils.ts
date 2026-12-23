@@ -35,3 +35,26 @@ export function formatMonth(date: Date) {
     month: "long",
   });
 }
+
+/** What a shelf shows for a post. */
+export function toShelf({ slug, data }: CollectionEntry<"posts">) {
+  const { title, date, model, ink } = data;
+  return { title, date, model, ink, href: `/posts/${slug}` };
+}
+
+/** The first words of a post, without its Markdown or an opening note. */
+export function excerpt({ body }: CollectionEntry<"posts">, words: number) {
+  const paragraphs = body
+    .replaceAll("\r\n", "\n")
+    .trim()
+    .split(/\n{2,}/);
+  if (paragraphs[0].startsWith(">")) paragraphs.shift();
+  return paragraphs
+    .join(" ")
+    .replace(/\[\^.*?\]/g, "")
+    .replace(/!\[.*?\]\(.*?\)/g, "")
+    .replace(/__|[*#`]|\[(.*?)\]\(.*?\)/g, "$1")
+    .split(/\s+/)
+    .slice(0, words)
+    .join(" ");
+}

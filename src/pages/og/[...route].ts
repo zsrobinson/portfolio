@@ -1,12 +1,13 @@
 import { OGImageRoute } from "astro-og-canvas";
 import { getCollection } from "astro:content";
+import { excerpt } from "~/lib/utils";
 
 const posts = await getCollection("posts");
 const pages: Record<string, { title: string; description: string }> = {
   index: {
     title: "Hey there, my name’s Zach!",
     description:
-      "I'm a Computer Science major at the University of Maryland who's passionate about learning new technology and building cool stuff. I enjoy occasionally writing about my experiences and projects here on this site.",
+      "I’m currently studying Computer Science and Sociology at the University of Maryland, and serve as the Editor-in-Chief of the satire magazine The Hare. I occasionally write about my experiences and projects here on this site.",
   },
   posts: {
     title: "Posts",
@@ -26,7 +27,7 @@ const pages: Record<string, { title: string; description: string }> = {
 
 for (const post of posts) {
   const title = post.data.title;
-  const description = post.body.split(" ").slice(0, 80).join(" ");
+  const description = excerpt(post, 42).replace(/\W+$/, "") + "…";
 
   pages["posts/" + post.slug] = { title, description };
 }
@@ -36,21 +37,21 @@ export const { getStaticPaths, GET } = OGImageRoute({
   pages,
 
   getImageOptions: (_, post) => ({
-    title: "# " + post.title,
+    title: post.title,
     description: post.description,
 
     bgGradient: [[255, 255, 255]],
 
     font: {
       title: {
-        families: ["DejaVu Sans Mono"],
+        families: ["Cascadia Mono"],
         weight: "Bold",
-        lineHeight: 1.1,
+        lineHeight: 1.2,
         color: [0, 0, 0],
       },
 
       description: {
-        families: ["DejaVu Sans Mono"],
+        families: ["Source Serif 4"],
         weight: "Normal",
         lineHeight: 1.5,
         color: [0, 0, 0],
@@ -58,8 +59,8 @@ export const { getStaticPaths, GET } = OGImageRoute({
     },
 
     fonts: [
-      "https://cdn.jsdelivr.net/fontsource/fonts/dejavu-mono@latest/latin-400-normal.ttf",
-      "https://cdn.jsdelivr.net/fontsource/fonts/dejavu-mono@latest/latin-700-normal.ttf",
+      "https://cdn.jsdelivr.net/fontsource/fonts/source-serif-4@latest/latin-400-normal.ttf",
+      "https://cdn.jsdelivr.net/fontsource/fonts/cascadia-mono@latest/latin-700-normal.ttf",
     ],
   }),
 });

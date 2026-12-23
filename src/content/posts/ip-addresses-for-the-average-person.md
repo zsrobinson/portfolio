@@ -5,6 +5,8 @@ tags: ["Internet", "Networking"]
 
 cover: "~/assets/ip-address-house.png"
 coverAlt: "Houses with associated IP Addresses"
+model: house
+ink: "#D43D00"
 ---
 
 If you’ve spent any time on the Internet, you might have heard of an “IP address” before. Maybe you even have a vague idea of what they are, like how every computer on the Internet has one to communicate. My goal is to provide you – an average person – with some clarity as to what IP addresses actually are, why they’re used, and how they affect you.

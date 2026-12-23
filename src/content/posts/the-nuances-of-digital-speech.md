@@ -5,6 +5,8 @@ tags: ["Internet", "Language"]
 
 cover: "~/assets/text-message-graphic.png"
 coverAlt: "Illustration of a Person Texting"
+model: bubble
+ink: "#B4009E"
 ---
 
 It’s safe to say that humans have done a lot of cool stuff in the times we’ve been around. From the wheel to electricity to the Internet, people have created inventions that have revolutionized our daily lives. But one invention – an invention we can’t contribute to a single person, or even a group of people – is often unnoticed. Human speech, the ability to transmit ideas from one person to another using words and other cues, is just about the most revolutionary invention (if you can even call it that) of them all.

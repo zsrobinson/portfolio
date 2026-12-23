@@ -1,6 +1,9 @@
 import { defineCollection, z } from "astro:content";
 import { modelNames } from "../lib/ascii/models";
 
+/** The colour of a model, or of anything else that belongs to it. */
+const ink = z.string().regex(/^#[0-9a-f]{6}$/i);
+
 const posts = defineCollection({
   schema: ({ image }) =>
     z.object({
@@ -12,6 +15,10 @@ const posts = defineCollection({
       cover: image().optional(),
       coverAlt: z.string().optional(),
       hackernews: z.number().optional(),
+
+      /** The ASCII model that goes with it, from `lib/ascii/models.ts`. */
+      model: z.enum(modelNames).optional(),
+      ink: ink.optional(),
     }),
 });
 
@@ -44,7 +51,7 @@ const projects = defineCollection({
     shelf: z.number().optional(),
     /** The ASCII model standing above its name, and that model's colour. */
     model: z.enum(modelNames),
-    ink: z.string().regex(/^#[0-9a-f]{6}$/i),
+    ink,
   }),
 });
 

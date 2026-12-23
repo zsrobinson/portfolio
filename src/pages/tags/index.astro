@@ -7,16 +7,19 @@ const posts = await getCollection("posts");
 const tags = getSortedTags(posts);
 ---
 
-<Root title="Tags - zsrobinson" parent="Tags" ogImage="/og/tags.png" noIndex>
-  <h1>Tags</h1>
-  <span>({tags.length})</span>
+<Root
+  title="Tags · Zachary Robinson"
+  parent="Posts"
+  ogImage="/og/tags.png"
+  noIndex
+>
+  <h1>Tags ({tags.length})</h1>
 
   <ul>
     {
       tags.map(([tag, occurrences]) => (
         <li>
-          <a href={`/tags/${slugify(tag)}`}>{tag}</a>
-          <span>({occurrences})</span>
+          <a href={`/tags/${slugify(tag)}`}>#{slugify(tag)}</a> ({occurrences})
         </li>
       ))
     }
@@ -24,11 +27,14 @@ const tags = getSortedTags(posts);
 </Root>
 
 <style>
-  h1 {
-    display: inline;
-    margin-right: 4px;
-  }
   ul {
-    line-height: 1.5;
+    columns: 4 14rem;
+    column-gap: 2rem;
+    list-style: none;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    line-height: 2;
   }
 </style>

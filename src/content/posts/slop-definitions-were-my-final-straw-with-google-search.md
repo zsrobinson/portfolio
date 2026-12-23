@@ -6,6 +6,8 @@ hackernews: 47225694
 
 cover: "~/assets/slop.png"
 coverAlt: 'The "AI Overview" response to searching "slop definition" on Google.'
+model: lens
+ink: "#E0004D"
 ---
 
 I’m no stranger to trying out different search engines, and I’m quite fond of switching out the technology I use for new ones to see what sticks. In the past, every time I’ve tried switching to DuckDuckGo, the inevitable would happen. One too many times, I wouldn’t be able to find what I was really looking for, so I’d search the same thing on Google and be more satisfied with the results. I’d eventually switch back to Google Search yet again, with somewhat broken hope but somewhat better search results.

@@ -2,6 +2,9 @@
 /** `short` leaves out the sentence around the links. */
 export type Props = { short?: boolean };
 const { short = false } = Astro.props;
+
+const github = "https://github.com/zsrobinson";
+const linkedin = "https://www.linkedin.com/in/zsrobinson05";
 ---
 
 <script>
@@ -9,39 +12,29 @@ const { short = false } = Astro.props;
   setTimeout(() => {
     const parts = ["bWVA", "enNyb2JpbnNvbg==", "LmNvbQ=="];
     const string = parts.map((part) => atob(part)).join("");
-    const anchor = document.querySelector<HTMLAnchorElement>("#aGkgdGhlcmUh");
-    if (anchor) anchor.href = "mailto:" + string;
+    document
+      .querySelectorAll<HTMLAnchorElement>("[data-hi]")
+      .forEach((anchor) => (anchor.href = "mailto:" + string));
   }, 250);
 </script>
 
 {
   short ? (
     <p class="short">
-      <a href="https://github.com/zsrobinson" target="_blank">
-        GitHub
+      <a href={github} target="_blank">
+        github
       </a>
-      <a href="https://www.linkedin.com/in/zsrobinson05" target="_blank">
-        LinkedIn
+      <a href={linkedin} target="_blank">
+        linkedin
       </a>
-      <a href="mailto:obfuscated@example.com" id="aGkgdGhlcmUh">
-        Email
+      <a href="mailto:obfuscated@example.com" data-hi>
+        email
       </a>
     </p>
   ) : (
+    // prettier-ignore
     <p>
-      My personal projects are hosted on{" "}
-      <a href="https://github.com/zsrobinson" target="_blank">
-        GitHub
-      </a>
-      , and my work experience is listed on{" "}
-      <a href="https://www.linkedin.com/in/zsrobinson05" target="_blank">
-        LinkedIn
-      </a>
-      . I’m also able to be reached via{" "}
-      <a href="mailto:obfuscated@example.com" id="aGkgdGhlcmUh">
-        email
-      </a>
-      .
+      My personal projects are hosted on <a href={github} target="_blank">GitHub</a>, and my work experience is listed on <a href={linkedin} target="_blank">LinkedIn</a>. I’m also able to be reached via <a href="mailto:obfuscated@example.com" data-hi>email</a>.
     </p>
   )
 }
@@ -50,7 +43,9 @@ const { short = false } = Astro.props;
   .short {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 3ch;
+    gap: 0 2.5ch;
     margin: 0.75rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 1rem;
   }
 </style>

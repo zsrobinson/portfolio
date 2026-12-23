@@ -1,7 +1,4 @@
-@import "@fontsource-variable/cascadia-code/index.css";
-@import "@fontsource-variable/cascadia-code/wght-italic.css";
-
-@font-face {
-  font-family: "Apple Garamond";
-  src: url("/fonts/AppleGaramond.ttf");
-}
+@import "@fontsource-variable/cascadia-mono/wght.css";
+@import "@fontsource-variable/cascadia-mono/wght-italic.css";
+@import "@fontsource-variable/source-serif-4/wght.css";
+@import "@fontsource-variable/source-serif-4/wght-italic.css";

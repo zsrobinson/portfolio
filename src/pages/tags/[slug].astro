@@ -8,6 +8,7 @@ export const getStaticPaths = async () => {
   const posts = await getCollection("posts");
   const tags = new Map<string, CollectionEntry<"posts">[]>();
 
+  posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
   posts.forEach((post) =>
     post.data.tags?.forEach((tag) => {
       const matches = tags.get(tag) ?? [];
@@ -27,16 +28,16 @@ const { tag, posts } = Astro.props as {
 };
 ---
 
-<Root title={`${tag} · Zachary Robinson`} parent="Tags" noIndex>
-  <h1>{tag}</h1>
-  <span>({posts.length})</span>
+<Root title={`${tag} · Zachary Robinson`} parent="Posts" noIndex>
+  <h1>#{slugify(tag)} ({posts.length})</h1>
   <PostList posts={posts} />
-  <p>View all tags <a href="/tags">here</a>.</p>
+  <p class="all"><a href="/tags">all tags &gt;</a></p>
 </Root>
 
 <style>
-  h1 {
-    display: inline;
-    margin-right: 4px;
+  .all {
+    margin-top: 2rem;
+    font-family: var(--font-mono);
+    font-size: 1rem;
   }
 </style>

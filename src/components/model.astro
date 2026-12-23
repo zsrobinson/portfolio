@@ -1,0 +1,142 @@
+---
+import type { ModelName } from "~/lib/ascii/models";
+
+/** An ASCII model, which fills the width and height that it is given. */
+export type Props = { name: ModelName; ink?: string };
+const { name, ink = "#000000" } = Astro.props;
+---
+
+<canvas data-model={name} style={`--ink: ${ink}`} aria-hidden="true"></canvas>
+
+<style>
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-mono);
+    color: var(--readable-ink);
+  }
+</style>
+
+<script>
+  import { models, type ModelName } from "~/lib/ascii/models";
+  import { Stage } from "~/lib/ascii/stage";
+
+  // swaying in place takes fewer frames than following the pointer
+  const FRAME = 1000 / 16;
+  const IDLE_FRAME = 1000 / 8;
+
+  type Piece = {
+    stage: Stage;
+    points?: Float32Array;
+    index: number;
+    turn: number;
+    tip: number;
+    spin: number;
+    hovered: boolean;
+  };
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const pieces = new Map<Element, Piece>();
+  const visible = new Set<Piece>();
+  let pointer: { x: number; y: number } | undefined;
+
+  document
+    .querySelectorAll<HTMLCanvasElement>("canvas[data-model]")
+    .forEach((canvas, index) => {
+      // hovering anywhere on a link spins the model inside of it
+      const link = canvas.closest("a") ?? canvas;
+      const stage = new Stage(canvas);
+      const piece: Piece = {
+        stage,
+        index,
+        turn: 0.5,
+        tip: 0.2,
+        spin: 0,
+        hovered: false,
+      };
+      pieces.set(canvas, piece);
+      link.addEventListener("pointerenter", () => (piece.hovered = true));
+      link.addEventListener("pointerleave", () => (piece.hovered = false));
+    });
+
+  function draw(piece: Piece) {
+    const name = piece.stage.canvas.dataset.model as ModelName;
+    piece.points ??= new Float32Array(models[name]().points);
+    piece.stage.draw(piece.points, piece.turn + piece.spin, piece.tip);
+  }
+
+  /** Turns a model a little, and says whether that is enough to redraw it. */
+  function move(piece: Piece, time: number) {
+    const { turn: wasTurn, tip: wasTip, spin: wasSpin } = piece;
+    // sway in place, or look at the pointer when there is one
+    let turn = 0.55 + Math.sin(time / 2600 + piece.index * 0.9) * 0.35;
+    let tip = 0.2;
+    if (pointer) {
+      const box = piece.stage.canvas.getBoundingClientRect();
+      const x = pointer.x - box.left - box.width / 2;
+      const y = pointer.y - box.top - box.height / 2;
+      // short of a right angle, where a flat model would all but vanish
+      turn = Math.atan2(x, 340) * -0.75;
+      tip = 0.1 + Math.atan2(y, 420) * -0.6;
+    }
+    piece.turn += (turn - piece.turn) * 0.16;
+    piece.tip += (tip - piece.tip) * 0.16;
+
+    // spin while hovered, then unwind
+    if (piece.hovered) piece.spin += 0.13;
+    else if (piece.spin < 0.01) piece.spin = 0;
+    else piece.spin = (piece.spin % (Math.PI * 2)) * 0.8;
+
+    return (
+      !piece.points ||
+      Math.abs(piece.turn - wasTurn) + Math.abs(piece.tip - wasTip) > 0.001 ||
+      piece.spin !== wasSpin
+    );
+  }
+
+  let frame = 0;
+  let drawn = 0;
+  function tick(time: number) {
+    frame = requestAnimationFrame(tick);
+    if (time - drawn < (pointer ? FRAME : IDLE_FRAME)) return;
+    drawn = time;
+    for (const piece of visible) if (move(piece, time)) draw(piece);
+  }
+
+  // animate only while a model is on screen, and never for someone who has
+  // asked for less motion
+  function update() {
+    cancelAnimationFrame(frame);
+    visible.forEach(draw);
+    if (!still.matches && visible.size) frame = requestAnimationFrame(tick);
+  }
+
+  const watcher = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const piece = pieces.get(target)!;
+      if (isIntersecting) visible.add(piece);
+      else visible.delete(piece);
+    }
+    update();
+  });
+  const resizer = new ResizeObserver(update);
+  for (const canvas of pieces.keys()) {
+    watcher.observe(canvas);
+    resizer.observe(canvas);
+  }
+
+  still.addEventListener("change", update);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+  document.fonts.addEventListener("loadingdone", update);
+
+  // a finger scrolling past isn't pointing at anything
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "touch")
+      pointer = { x: event.clientX, y: event.clientY };
+  });
+  document.documentElement.addEventListener(
+    "pointerleave",
+    () => (pointer = undefined),
+  );
+</script>

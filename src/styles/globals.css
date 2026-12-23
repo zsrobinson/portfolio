@@ -1,125 +1,18 @@
-/* define other variables */
+/*
+ * Two typefaces: a serif for anything to be read, and Cascadia for the short
+ * things around it, such as names, headings, dates, code and drawings.
+ */
 html {
-  --font-mono: "Cascadia Code Variable", "Menlo", monospace;
-  --font-display: "Apple Garamond", "Times New Roman", serif;
-}
+  --font-body: "Source Serif 4 Variable", Georgia, serif;
+  --font-mono: "Cascadia Mono Variable", Menlo, monospace;
 
-html {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  line-height: 1.5;
-}
+  /* the column beside an article or a list, and the space between the two */
+  --aside: 14rem;
+  --gutter: 4rem;
 
-body {
-  /* color: var(--tx);
-  background-color: var(--bg); */
-
-  padding: 1rem 4ch;
-  margin: 0 auto;
-  max-width: 76ch;
-}
-
-body.wide {
-  max-width: 1184px;
-}
-
-hr {
-  border-style: solid;
-  /* color: var(--ui); */
-}
-
-/* a {
-  color: var(--bl);
-}
-
-a:visited {
-  color: var(--pu);
-}
-
-a:active {
-  color: var(--re);
-} */
-
-blockquote {
-  padding-left: 4ch;
-  margin: 1rem 0 1rem 0;
-  color: var(--tx-2);
-  position: relative;
-}
-
-blockquote::before {
-  content: ">";
-  position: absolute;
-  top: 0;
-  left: 2ch;
-}
-
-/* blockquote * {
-  color: var(--tx-2) !important;
-} */
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-display);
-  font-weight: normal;
-  /* font-size: 1rem; */
-  margin: 2rem 1rem 0 0;
-  line-height: 1;
-  text-wrap: balance;
-}
-
-sup {
-  font-size: unset;
-  vertical-align: unset;
-}
-
-sup::before {
-  content: "[^";
-}
-sup::after {
-  content: "]";
-}
-
-p {
-  margin: 1rem 0;
-}
-
-ol,
-ul {
-  padding-left: 4ch;
-}
-
-@media (max-width: 550px) {
-  body {
-    padding: 1rem 2ch;
-  }
-}
-
-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  margin: 1rem 0 2rem 0;
-}
-
-/* article :not(pre) > code {
-  background-color: var(--ui);
-} */
-
-article :not(pre) > code::before,
-article :not(pre) > code::after {
-  content: "`";
-}
-
-article pre:has(code) {
-  /* background-color: var(--ui); */
-  padding: 16px;
-  overflow-x: scroll;
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.55;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -128,21 +21,122 @@ article pre:has(code) {
   }
 }
 
+* {
+  /* an ink of the same hue, but light enough to read in the dark */
+  --readable-ink: light-dark(
+    var(--ink),
+    oklch(from var(--ink) max(l, 0.74) c h)
+  );
+}
+
+body {
+  box-sizing: border-box;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 4vw, 3rem) 1.5rem;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 2.25rem 0 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
 h1 {
-  font-size: 2.25rem;
+  margin: 0;
+  font-size: 1.625rem;
 }
 h2 {
-  font-size: 1.875rem;
-}
-h3 {
-  font-size: 1.5rem;
-}
-h4 {
   font-size: 1.25rem;
 }
-h5 {
-  font-size: 1.125rem;
+h3 {
+  font-size: 1.0625rem;
 }
+h4,
+h5,
 h6 {
   font-size: 1rem;
+}
+
+p,
+li {
+  max-width: 70ch;
+}
+p {
+  margin: 1rem 0;
+}
+li > ul,
+li > ol {
+  margin: 0.25rem 0;
+}
+ol,
+ul {
+  padding-left: 1.75rem;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+time,
+pre,
+code {
+  font-family: var(--font-mono);
+}
+time {
+  font-size: 0.875rem;
+}
+code {
+  font-size: 0.875em;
+}
+
+hr {
+  border-style: solid;
+}
+
+blockquote {
+  position: relative;
+  margin: 1rem 0;
+  padding-left: 1.75rem;
+}
+blockquote::before {
+  content: ">";
+  position: absolute;
+  top: 0;
+  left: 0.25rem;
+  font-family: var(--font-mono);
+}
+
+sup {
+  font-size: unset;
+  vertical-align: unset;
+}
+sup::before {
+  content: "[^";
+}
+sup::after {
+  content: "]";
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 1.5rem 0;
+}
+
+article :not(pre) > code::before,
+article :not(pre) > code::after {
+  content: "`";
+}
+article pre:has(code) {
+  padding-left: 1.75rem;
+  overflow-x: auto;
+  line-height: 1.45;
 }

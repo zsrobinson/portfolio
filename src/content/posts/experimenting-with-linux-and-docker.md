@@ -5,6 +5,8 @@ tags: ["Projects", "Linux", "Docker", "Homelab"]
 
 cover: "~/assets/cargo-ship-aerial-view.jpg"
 coverAlt: "Aerial view of container ship"
+model: penguin
+ink: "#000000"
 ---
 
 Hi Internet, this is my first blog post about some of the cool things I have recently been experimenting with. I wanted to have a record of the projects I'm doing in my free time, and to be able to show it to others. Without further ado, let's get right into it.

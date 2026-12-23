@@ -16,7 +16,7 @@ My original portfolio was written with [Hugo](https://gohugo.io/) and used the [
 
 ## Choosing Projects
 
-Each project is a file in [`src/content/projects`](src/content/projects). Its `shelf` number is its place on the homepage, lowest first, and a project without one isn't shown. `model` names the ASCII model above it, from [`src/lib/ascii/models.ts`](src/lib/ascii/models.ts), and `ink` is the model's colour.
+Each project is a file in [`src/content/projects`](src/content/projects). Its `shelf` number is its place on the homepage, lowest first, and a project without one isn't shown. `model` names the ASCII model above it, from [`src/lib/ascii/models.ts`](src/lib/ascii/models.ts), and `ink` is the model's colour. Posts take a `model` and `ink` too.
 
 ## License
 

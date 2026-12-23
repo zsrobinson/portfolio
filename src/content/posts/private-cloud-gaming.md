@@ -5,6 +5,8 @@ tags: ["Networking", "Gaming", "Homelab"]
 
 cover: "~/assets/cities-skylines-laptop.jpg"
 coverAlt: "Cities: Skylines II being played remotely from a MacBook"
+model: gamepad
+ink: "#6A35D9"
 ---
 
 When [Cities: Skylines II](https://store.steampowered.com/app/949230/Cities_Skylines_II/) was released last October, I was thrilled to be able to play the successor to one of my favorite games of all time. But looking at the platforms that this sequel was available on, I was less thrilled to find that I could only play it on Windows. As I've [talked about before](/posts/spotlight-search-got-better), switching over to using a MacBook as my primary computer has actually been a pretty seamless process for me -- with this being the notable exception. I wasn't going to let something as trivial as the operating system stand in the way of playing this game that I was highly anticipating, so I looked around at some of my options.

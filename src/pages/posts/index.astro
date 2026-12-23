@@ -1,7 +1,8 @@
 ---
 import { getCollection } from "astro:content";
-import PostList from "~/components/post-list.astro";
+import Shelf from "~/components/shelf.astro";
 import Root from "~/layouts/root.astro";
+import { toShelf } from "~/lib/utils";
 
 const posts = await getCollection("posts");
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
@@ -13,14 +14,21 @@ posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
   ogImage="/og/posts.png"
   noIndex
 >
-  <h1>Posts</h1>
-  <span>({posts.length})</span>
-  <PostList posts={posts} />
+  <header>
+    <h1>Posts ({posts.length})</h1>
+    <a href="/tags">tags &gt;</a>
+  </header>
+  <Shelf items={posts.map(toShelf)} />
 </Root>
 
 <style>
-  h1 {
-    display: inline;
-    margin-right: 4px;
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  header a {
+    font-family: var(--font-mono);
+    font-size: 1rem;
   }
 </style>

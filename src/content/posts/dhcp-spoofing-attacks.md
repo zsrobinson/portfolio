@@ -2,6 +2,8 @@
 title: "DHCP Spoofing Attacks"
 date: 2022-01-26
 tags: ["Explainer", "Networking", "Cybersecurity"]
+model: plug
+ink: "#00803C"
 ---
 
 > This post was adapted from an assignment for my Honors Cisco Academy class during my junior year of high school.

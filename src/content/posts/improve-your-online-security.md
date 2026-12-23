@@ -5,6 +5,8 @@ tags: ["Cybersecurity"]
 
 cover: "~/assets/monitor-password-graphic.png"
 coverAlt: "Password shown on monitor"
+model: lock
+ink: "#000000"
 ---
 
 As more of our lives move into the digital world, we must keep our online accounts secure. Weak security will inevitably lead to real-world consequences. Almost all banks have some form of online banking, and an insecure password could allow thousands of your dollars to be in a hacker’s hands. Even impersonation could be a threat, with a hacker being able to extort your friends on email and social media under the guise of a friendly gesture.

@@ -3,6 +3,8 @@ title: "Designing Products without Databases"
 date: 2025-03-12
 tags: ["Software", "Web Development"]
 hackernews: 43349794
+model: database
+ink: "#00803C"
 ---
 
 Most major software projects require some sort of database to persist data for users to access. At least that’s how we usually think. The problem is that databases introduce a lot of complexity to our software and infrastructure which is often unnecessary. Put in other terms, they also just cost a lot of money to run compared to just using compute. So when designing certain products for the web, it’s useful to consider other possibilities besides spinning up a new instance of your favorite database[^1].

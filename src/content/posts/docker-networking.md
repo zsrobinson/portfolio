@@ -2,6 +2,8 @@
 title: "Docker Networking"
 date: 2022-08-14
 tags: ["Projects", "Docker", "Networking", "Homelab", "Cybersecurity"]
+model: whale
+ink: "#00768F"
 ---
 
 > This was a draft post I found when upgrading my site from Hugo, and it may be a bit verbose. I figured I'd make it public because what I talked about here was still pretty interesting.

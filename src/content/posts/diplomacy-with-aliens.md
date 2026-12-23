@@ -5,6 +5,8 @@ tags: ["Explainer", "Astronomy"]
 
 cover: "~/assets/voyager2-interstellar-blue-poster-cropped.jpg"
 coverAlt: "Voyager 2 Interstellar Blue Poster"
+model: record
+ink: "#7A5200"
 ---
 
 > This post was adapted from a project for my Honors World History class during my junior year of high school.

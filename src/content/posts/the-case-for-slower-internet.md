@@ -5,6 +5,8 @@ tags: ["Internet"]
 
 cover: "~/assets/dial-up-prompt.jpg"
 coverAlt: "Dial-Up Internet Prompt"
+model: hourglass
+ink: "#7A5200"
 ---
 
 > This post was adapted from a project for my AP Lang class during my junior year of high school.

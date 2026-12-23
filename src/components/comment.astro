@@ -37,6 +37,8 @@ if (!success) return;
 
 <style>
   summary {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
     cursor: pointer;
   }
 
@@ -49,16 +51,12 @@ if (!success) return;
   }
 
   details[open] > summary {
-    margin: 1rem 0;
-  }
-
-  .comment-content {
-    /* color: var(--tx-2); */
+    margin: 1rem 0 0.5rem;
   }
 
   ::details-content {
-    padding-left: calc(4ch - 2px);
-    border-left: solid var(--ui-3) 2px;
+    padding-left: 1.75rem;
+    border-left: 1px solid;
   }
 
   details .close-icon {

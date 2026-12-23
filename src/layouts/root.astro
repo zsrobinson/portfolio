@@ -8,11 +8,10 @@ export type Props = {
   title: string;
   description?: string;
   keywords?: string[];
+  /** The section that the page belongs to, "Posts" or "Search". */
   parent?: string;
   noIndex?: boolean;
   ogImage?: string;
-  /** Lets the page fill the window, past the width that suits an article. */
-  wide?: boolean;
 };
 
 const {
@@ -22,7 +21,6 @@ const {
   parent,
   noIndex = false,
   ogImage = "/og/index.png",
-  wide = false,
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
@@ -112,8 +110,8 @@ const trimmedDescription =
     }
   </head>
 
-  <body class:list={{ wide }}>
-    <Header compact={wide} />
+  <body>
+    <Header parent={parent} />
 
     <main>
       <slot />

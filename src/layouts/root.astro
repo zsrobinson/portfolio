@@ -11,6 +11,8 @@ export type Props = {
   parent?: string;
   noIndex?: boolean;
   ogImage?: string;
+  /** Lets the page fill the window, past the width that suits an article. */
+  wide?: boolean;
 };
 
 const {
@@ -20,6 +22,7 @@ const {
   parent,
   noIndex = false,
   ogImage = "/og/index.png",
+  wide = false,
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
@@ -109,8 +112,8 @@ const trimmedDescription =
     }
   </head>
 
-  <body>
-    <Header parent={parent} />
+  <body class:list={{ wide }}>
+    <Header compact={wide} />
 
     <main>
       <slot />

@@ -1,0 +1,209 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+export type Props = { projects: CollectionEntry<"projects">[] };
+const { projects } = Astro.props;
+---
+
+<ul>
+  {
+    projects.map(({ data }) => (
+      <li style={`--ink: ${data.ink}`}>
+        <a href={data.deploymentURL ?? data.sourceCodeURL} target="_blank">
+          <canvas data-model={data.model} aria-hidden="true" />
+          <span class="ledge" aria-hidden="true">
+            {"-".repeat(80)}
+          </span>
+          <strong>{data.title}</strong>
+        </a>
+        <p>{data.summary}</p>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  li {
+    /* the same hue, but light enough to read on black */
+    --readable-ink: light-dark(
+      var(--ink),
+      oklch(from var(--ink) max(l, 0.74) c h)
+    );
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2rem 1.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: clamp(140px, 22svh, 210px);
+    color: var(--readable-ink);
+  }
+
+  .ledge {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    /* or the font joins the dashes into a solid line */
+    font-variant-ligatures: none;
+    line-height: 1.25;
+  }
+
+  a {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  strong {
+    display: block;
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+
+  a:hover strong,
+  a:focus-visible strong {
+    color: var(--readable-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 1000px) {
+    ul {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+    canvas {
+      height: 160px;
+    }
+  }
+</style>
+
+<script>
+  import { models, type ModelName } from "~/lib/ascii/models";
+  import { Stage } from "~/lib/ascii/stage";
+
+  const FRAME = 1000 / 16;
+
+  type Piece = {
+    link: HTMLAnchorElement;
+    stage: Stage;
+    points?: Float32Array;
+    index: number;
+    turn: number;
+    tip: number;
+    spin: number;
+    hovered: boolean;
+  };
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const pieces = new Map<Element, Piece>();
+  const visible = new Set<Piece>();
+  let pointer: { x: number; y: number } | undefined;
+
+  document
+    .querySelectorAll<HTMLCanvasElement>("canvas[data-model]")
+    .forEach((canvas, index) => {
+      const link = canvas.closest("a")!;
+      const stage = new Stage(canvas);
+      const piece: Piece = {
+        link,
+        stage,
+        index,
+        turn: 0.5,
+        tip: 0.2,
+        spin: 0,
+        hovered: false,
+      };
+      pieces.set(canvas, piece);
+      link.addEventListener("pointerenter", () => (piece.hovered = true));
+      link.addEventListener("pointerleave", () => (piece.hovered = false));
+    });
+
+  function draw(piece: Piece) {
+    const name = piece.stage.canvas.dataset.model as ModelName;
+    piece.points ??= new Float32Array(models[name]().points);
+    piece.stage.draw(piece.points, piece.turn + piece.spin, piece.tip);
+  }
+
+  function move(piece: Piece, time: number) {
+    // sway in place, or look at the pointer when there is one
+    let turn = 0.55 + Math.sin(time / 2600 + piece.index * 0.9) * 0.35;
+    let tip = 0.2;
+    if (pointer) {
+      const box = piece.stage.canvas.getBoundingClientRect();
+      const x = pointer.x - box.left - box.width / 2;
+      const y = pointer.y - box.top - box.height / 2;
+      // short of a right angle, where a flat model would all but vanish
+      turn = Math.atan2(x, 340) * -0.75;
+      tip = 0.1 + Math.atan2(y, 420) * -0.6;
+    }
+    piece.turn += (turn - piece.turn) * 0.16;
+    piece.tip += (tip - piece.tip) * 0.16;
+
+    // spin while hovered, then unwind
+    if (piece.hovered) piece.spin += 0.13;
+    else piece.spin = (piece.spin % (Math.PI * 2)) * 0.8;
+  }
+
+  let frame = 0;
+  let drawn = 0;
+  function tick(time: number) {
+    frame = requestAnimationFrame(tick);
+    if (time - drawn < FRAME) return;
+    drawn = time;
+    for (const piece of visible) {
+      move(piece, time);
+      draw(piece);
+    }
+  }
+
+  // animate only while a model is on screen, and never for someone who has
+  // asked for less motion
+  function update() {
+    cancelAnimationFrame(frame);
+    if (still.matches) visible.forEach(draw);
+    else if (visible.size) frame = requestAnimationFrame(tick);
+  }
+
+  const watcher = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const piece = pieces.get(target)!;
+      if (isIntersecting) visible.add(piece);
+      else visible.delete(piece);
+    }
+    update();
+  });
+  const resizer = new ResizeObserver(update);
+  for (const canvas of pieces.keys()) {
+    watcher.observe(canvas);
+    resizer.observe(canvas);
+  }
+
+  still.addEventListener("change", update);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
+  document.fonts.addEventListener("loadingdone", update);
+
+  // a finger scrolling past isn't pointing at anything
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "touch")
+      pointer = { x: event.clientX, y: event.clientY };
+  });
+  document.documentElement.addEventListener(
+    "pointerleave",
+    () => (pointer = undefined),
+  );
+</script>

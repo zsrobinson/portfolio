@@ -1,4 +1,5 @@
 import { defineCollection, z } from "astro:content";
+import { modelNames } from "../lib/ascii/models";
 
 const posts = defineCollection({
   schema: ({ image }) =>
@@ -30,12 +31,20 @@ const tech = z.enum([
 const projects = defineCollection({
   schema: z.object({
     title: z.string(),
-    description: z.string(),
+    /** The line under the project's name on the homepage. */
+    summary: z.string(),
+    description: z.string().optional(),
     date: z.date(),
     ongoing: z.boolean().optional(),
     deploymentURL: z.string().url().optional(),
     sourceCodeURL: z.string().url().optional(),
     tech: tech.or(z.string()).array(),
+
+    /** Its place on the homepage, lowest first. Without one it isn't shown. */
+    shelf: z.number().optional(),
+    /** The ASCII model standing above its name, and that model's colour. */
+    model: z.enum(modelNames),
+    ink: z.string().regex(/^#[0-9a-f]{6}$/i),
   }),
 });
 

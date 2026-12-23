@@ -1,6 +1,6 @@
 # Portfolio
 
-My original portfolio was written with [Hugo](https://gohugo.io/) and used the [PaperMod](https://github.com/adityatelange/hugo-PaperMod) theme. While this was a great option for me at the time, I wanted to have a little more control over how things looked. Since then, I've learned a lot more about web development and decided to tackle a redesign from scratch. This website uses the content-focused web framework [Astro](https://astro.build/) and relies on [React](https://react.dev/) and [shadcn/ui](https://ui.shadcn.com/) for some custom components.
+My original portfolio was written with [Hugo](https://gohugo.io/) and used the [PaperMod](https://github.com/adityatelange/hugo-PaperMod) theme. While this was a great option for me at the time, I wanted to have a little more control over how things looked. Since then, I've learned a lot more about web development and decided to tackle a redesign from scratch. This website uses the content-focused web framework [Astro](https://astro.build/) with plain CSS and a little TypeScript.
 
 ## Local Development
 
@@ -13,6 +13,10 @@ My original portfolio was written with [Hugo](https://gohugo.io/) and used the [
 | `npm run preview`       | Preview your build locally, before deploying     |
 | `npm run astro ...`     | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro --help`  | Get help using the Astro CLI                     |
+
+## Choosing Projects
+
+Each project is a file in [`src/content/projects`](src/content/projects). Its `shelf` number is its place on the homepage, lowest first, and a project without one isn't shown. `model` names the ASCII model above it, from [`src/lib/ascii/models.ts`](src/lib/ascii/models.ts), and `ink` is the model's colour.
 
 ## License
 

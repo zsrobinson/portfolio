@@ -1,14 +1,23 @@
 ---
 import HorizontalRule from "./horizontal-rule.astro";
+
+/** `compact` fits it on one line, with a name in place of the logo. */
+export type Props = { compact?: boolean };
+const { compact = false } = Astro.props;
+
+// prettier-ignore
+const logo = [
+  '                _    _                   ',
+  '  _______ _ ___| |__(_)_ _  ___ ___ _ _  ',
+  ' |_ (_-< `_/ _ \\  _ \\ | ` \\(_-</ _ \\ ` \\ ',
+  ' /__/__/_| \\___/_,__/_|_||_/__/\\___/_||_|',
+].join("\n");
 ---
 
-<header>
-  <a href="/">
-    <pre>                _    _                   
-  _______ _ ___| |__(_)_ _  ___ ___ _ _  
- |_ (_-&lt; `_/ _ \  _ \ | ` \(_-&lt;/ _ \ ` \ 
- /__/__/_| \___/_,__/_|_||_/__/\___/_||_|</pre></a
-  >
+<header class:list={{ compact }}>
+  <a href="/" class="home">
+    {compact ? "Zachary Robinson" : <pre set:text={logo} />}
+  </a>
 
   <nav>
     <a href="/posts">posts</a>
@@ -17,16 +26,12 @@ import HorizontalRule from "./horizontal-rule.astro";
   </nav>
 </header>
 
-<HorizontalRule />
+{!compact && <HorizontalRule />}
 
 <style>
-  div {
-    margin: 0;
-    text-align: right;
-    padding-right: 1ch;
-  }
   pre {
     margin: 0;
+    font-variant-ligatures: none;
   }
   nav > * {
     display: block;
@@ -37,7 +42,7 @@ import HorizontalRule from "./horizontal-rule.astro";
   header + :global(.hr) {
     margin-bottom: 2rem;
   }
-  a:has(pre) {
+  .home {
     text-decoration: none;
     color: unset;
   }
@@ -46,5 +51,28 @@ import HorizontalRule from "./horizontal-rule.astro";
     display: flex;
     justify-content: space-between;
     align-items: end;
+  }
+
+  .compact {
+    flex-wrap: wrap;
+    gap: 0.5rem 3ch;
+    margin: 0.5rem 0 1.75rem;
+    line-height: 1.5;
+  }
+  .compact .home {
+    font-weight: 700;
+  }
+  .compact nav {
+    display: flex;
+    gap: 3ch;
+  }
+  .compact nav > * {
+    margin: 0;
+  }
+  @media (max-width: 550px) {
+    .compact,
+    .compact nav {
+      column-gap: 2ch;
+    }
   }
 </style>

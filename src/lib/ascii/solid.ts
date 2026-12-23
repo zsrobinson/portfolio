@@ -100,6 +100,20 @@ export class Solid {
     return this;
   }
 
+  /** A ring, or part of one between two angles, standing upright. */
+  // prettier-ignore
+  hoop(cx: number, cy: number, radius: number, wire: number, from: number, to: number, tone: Tone = 1) {
+    for (let i = (to - from) * radius * TAU * wire * DENSITY; i > 0; i--) {
+      const a = from + this.random() * (to - from), b = this.random() * TAU;
+      const out = Math.cos(b), nx = out * Math.cos(a), ny = out * Math.sin(a), nz = Math.sin(b);
+      this.put(
+        cx + radius * Math.cos(a) + wire * nx, cy + radius * Math.sin(a) + wire * ny, wire * nz,
+        nx, ny, nz, tone,
+      );
+    }
+    return this;
+  }
+
   /** A wire wound around the y axis. */
   coil(radius: number, wire: number, turns: number, height: number) {
     const climb = height / (turns * TAU);

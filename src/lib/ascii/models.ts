@@ -31,11 +31,16 @@ function toLine(
   return Math.hypot(x - ax - near * dx, y - ay - near * dy);
 }
 
+const round = (x: number, y: number, cx: number, cy: number, r: number) =>
+  Math.hypot(x - cx, y - cy) < r;
+
 /**
- * The models that a project can stand on the shelf, by the name its `model`
- * field uses. To add one, build it out of the shapes in `solid.ts`.
+ * The models for projects and posts, by the name that a `model` field uses.
+ * To add one, build it out of the shapes in `solid.ts`.
  */
 export const models = {
+  // projects
+
   popsicle: () =>
     new Solid()
       .cut((x, y) => {
@@ -234,6 +239,226 @@ export const models = {
         },
       )
       .lean(0.5),
+
+  // posts
+
+  lens: () =>
+    new Solid()
+      .hoop(-4, -4, 11, 1.9, 0, Math.PI * 2)
+      .cut((x, y) => {
+        if (!round(x, y, 16, 16, 10)) return;
+        return [Math.abs(x + y - 26) < 1.1 && x < 16 ? 0.7 : 0.16, 0.3];
+      })
+      .ball(11, 11, 0, 2.5, 8.6, 2.5, 1, -0.785),
+
+  database: () => {
+    const database = new Solid();
+    for (const y of [-12.5, 0, 12.5])
+      database.lathe(0, 0, y - 3.9, y + 3.9, 14, (x, py, z, _nx, ny) => {
+        if (ny < -0.5) return 2;
+        return z < -11 && round(x, py, 7, y, 1.2) ? 0.05 : 0.8;
+      });
+    return database;
+  },
+
+  gamepad: () =>
+    new Solid().cut((x, y) => {
+      const lobe = (cx: number, cy: number, rx: number, ry: number) =>
+        (1 - Math.hypot((x - cx) / rx, (y - cy) / ry)) * Math.min(rx, ry);
+      const edge = Math.max(
+        lobe(20, 17, 17, 9),
+        lobe(8, 25, 6.4, 9),
+        lobe(32, 25, 6.4, 9),
+      );
+      if (edge <= 0) return;
+      const cross =
+        inside(x, y, 9.4, 11, 12, 20) || inside(x, y, 6.2, 14.2, 15.2, 16.8);
+      const buttons =
+        round(x, y, 29, 12, 1.5) ||
+        round(x, y, 29, 19, 1.5) ||
+        round(x, y, 25.6, 15.5, 1.5) ||
+        round(x, y, 32.4, 15.5, 1.5);
+      const sticks = round(x, y, 15.5, 22, 2.4) || round(x, y, 24.5, 22, 2.4);
+      const raised = cross || buttons || sticks;
+      return [raised ? 0.12 : 1, pillow(edge, 4, 4.4) + (raised ? 0.8 : 0)];
+    }),
+
+  globe: () =>
+    new Solid().ball(0, 0, 0, 17, 17, 17, (x, y, z) => {
+      const tilt = Math.asin(Math.max(-1, Math.min(1, y / 17)));
+      const across = Math.atan2(z, x) / (Math.PI / 6);
+      const down = tilt / (Math.PI / 6);
+      const narrow = Math.max(0.3, Math.cos(tilt));
+      const line =
+        Math.abs(across - Math.round(across)) < 0.1 / narrow ||
+        Math.abs(down - Math.round(down)) < 0.1;
+      return line ? 1 : 0.24;
+    }),
+
+  window: () =>
+    new Solid().box(0, 0, 0, 18.5, 13, 1.2, (x, y, _z, _nx, _ny, nz) => {
+      if (nz > -0.5) return 0.8;
+      if (y < -9.4)
+        return round(x, y, -15.6, -11.2, 1) || round(x, y, -12.4, -11.2, 1)
+          ? 0.05
+          : 1;
+      if (inside(x, y, -12, -3.6, 12, 2)) {
+        if (!inside(x, y, -10.8, -2.4, 10.8, 0.8)) return 1;
+        return inside(x, y, -9, -1.6, -3, 0) ? 0.9 : 0.1;
+      }
+      return inside(x, y, -12, 4, 12, 9.4) && band(y, 2.7, 1.1) ? 0.6 : 0.24;
+    }),
+
+  lock: () =>
+    new Solid()
+      .box(0, 7, 0, 12, 10, 4.6, (x, y, _z, _nx, _ny, nz) =>
+        nz < 0 && (round(x, y, 0, 4.6, 2.3) || inside(x, y, -1, 4, 1, 11.4))
+          ? 0.03
+          : 1,
+      )
+      .hoop(0, -7.5, 7.6, 2.1, Math.PI, Math.PI * 2, 0.8)
+      .lathe(-7.6, 0, -8, -2, 2.1, 0.8)
+      .lathe(7.6, 0, -8, -2, 2.1, 0.8),
+
+  whale: () => {
+    const whale = new Solid()
+      .ball(-1, 9, 0, 16.5, 8.4, 8.6, (...p) => (p[4] > 0.55 ? 0.4 : 1))
+      .ball(-11, 7, -6.6, 1, 1.1, 1, 0.02)
+      .ball(-11, 7, 6.6, 1, 1.1, 1, 0.02)
+      .ball(15.5, 3.4, 0, 2.4, 6.4, 2, 1, 0.5)
+      .ball(17.4, -3, -3.6, 3, 1.2, 4.6)
+      .ball(17.4, -3, 3.6, 3, 1.2, 4.6);
+    [1, 3, 2, 1].forEach((height, i) => {
+      for (let level = 0; level < height; level++)
+        // prettier-ignore
+        whale.box(i * 5.4 - 9, -2 - level * 5, 0, 2.3, 2.1, 3.6, (x, _y, _z, _nx, _ny, nz) =>
+          nz && band(x, 1.8, 0.6) ? 0.25 : 1,
+        );
+    });
+    return whale;
+  },
+
+  bubble: () =>
+    new Solid().cut((x, y) => {
+      const dx = Math.abs(x - 20);
+      const dy = Math.abs(y - 15);
+      const corner = dx > 11 && dy > 5.4;
+      const edge = corner
+        ? 6 - Math.hypot(dx - 11, dy - 5.4)
+        : Math.min(17 - dx, 11.4 - dy);
+      const tail = y > 24 && y < 36 && x > 9.5 && x < 9.5 + (36 - y) * 0.85;
+      if (edge <= 0 && !tail) return;
+      const dots = [12, 20, 28].some((cx) => round(x, y, cx, 15, 2));
+      return [dots ? 0.05 : 1, edge > 0 ? pillow(edge, 2.6, 3) : 1.8];
+    }),
+
+  record: () =>
+    new Solid().cut((x, y) => {
+      const out = Math.hypot(x - 20, y - 20);
+      if (out < 1 || out > 17.5) return;
+      if (out < 5.6 || out > 16.6) return [1, 0.7];
+      const etched = band(Math.atan2(y - 20, x - 20) * 3 + 20, 9.42, 0.5);
+      return [etched ? 0.9 : band(out, 1.9, 0.95) ? 0.6 : 0.16, 0.7];
+    }),
+
+  laptop: () =>
+    new Solid()
+      .box(0, -4.5, 7.5, 16, 10.5, 0.7, (x, y, _z, _nx, _ny, nz) => {
+        if (nz > -0.5) return 0.8;
+        if (!inside(x, y, -14.4, -13.4, 14.4, 4.4)) return 1;
+        const line = Math.floor((y + 40) / 3) % 3;
+        const text = y > -11 && y < 1 && band(y, 3, 1.1);
+        return text && x > -12 && x < 2 + line * 3 ? 0.9 : 0.14;
+      })
+      .box(0, 7.6, -2.5, 16, 0.9, 10, (x, _y, z, _nx, ny) => {
+        if (ny > -0.5) return 0.8;
+        const keys = Math.abs(x) < 14 && z > -4 && z < 5.5;
+        const pad = Math.abs(x) < 4 && z > -11 && z < -5.5;
+        return keys
+          ? band(x, 2.6, 1.8) && band(z, 2.4, 1.6)
+            ? 0.25
+            : 1.4
+          : pad
+            ? 0.5
+            : 1.4;
+      }),
+
+  containers: () => {
+    const containers = new Solid();
+    for (const [x, y] of [
+      [-1.5, 9.5],
+      [2.5, -4.5],
+    ])
+      // prettier-ignore
+      containers.box(x, y, 0, 15.5, 6.7, 6.5, (px, py, z, nx, _ny, nz) => {
+        if (Math.abs(py - y) > 5.6) return 1;
+        if (nz) return band(px, 2.6, 1.1) ? 0.35 : 1;
+        return nx && Math.abs(z) < 0.5 ? 0.1 : 0.8;
+      });
+    return containers;
+  },
+
+  house: () =>
+    new Solid()
+      .cut((x, y) => {
+        if (!inside(x, y, 7, 16, 33, 36)) return;
+        const door = inside(x, y, 17, 25.5, 23, 36);
+        const panes =
+          inside(x, y, 9.5, 21, 14.5, 27) || inside(x, y, 25.5, 21, 30.5, 27);
+        return [door || panes ? 0.12 : 0.8, 7];
+      })
+      .cut((x, y) => {
+        const slope = Math.abs(x - 20) * 0.75 + 4;
+        return y > slope && y < 17 && Math.abs(x - 20) < 17
+          ? [1.1, 9]
+          : undefined;
+      }),
+
+  plug: () =>
+    new Solid()
+      .box(0, -5, 0, 8.5, 11, 5.5, (x, y, _z, _nx, _ny, nz) => {
+        if (nz > -0.5 || y > -6.5) return 0.75;
+        return band(x + 0.6, 2.1, 1) ? 1.3 : 0.12;
+      })
+      .box(0, -4, 7, 2.6, 8.5, 0.6)
+      .box(0, 8, 0, 6, 2.4, 4.4, 1)
+      .lathe(0, 0, 10, 20, 2.5, (_x, y) => (band(y, 2.4, 1.2) ? 0.6 : 1)),
+
+  penguin: () => {
+    const penguin = new Solid()
+      .ball(0, 5, 0, 10.5, 12.5, 8.5, (x, y, z) =>
+        z < 0 && Math.hypot(x / 7.4, (y - 6) / 10.4) < 1 ? 0.1 : 1,
+      )
+      .ball(0, -11, 0, 7.4, 7, 7, (x, y, z) =>
+        z < 0 && Math.hypot((Math.abs(x) - 2.6) / 2.7, (y + 11) / 3.6) < 1
+          ? 0.1
+          : 1,
+      )
+      .ball(0, -8.4, -7.4, 2.8, 1.3, 2.6, 0.7);
+    for (const side of [-1, 1])
+      penguin
+        .ball(side * 2.3, -11.4, -6.6, 0.9, 1.2, 0.8, 1.6)
+        .ball(side * 11, 4, 0, 2, 9.4, 4, 1, side * -0.26)
+        .ball(side * 5, 17.6, -4, 4.4, 1.5, 5, 0.6);
+    return penguin;
+  },
+
+  hourglass: () => {
+    const hourglass = new Solid()
+      .lathe(0, 0, -19, -16, 12)
+      .lathe(0, 0, 16, 19, 12)
+      .lathe(
+        0,
+        0,
+        -16,
+        16,
+        (y) => 1.1 + 8.6 * Math.min(1, Math.abs(y) / 13) ** 1.4,
+        (_x, y) => (inside(0, y, 0, -7, 0, 0) || y > 8 ? 1.1 : 0.14),
+      );
+    for (const side of [-1, 1])
+      hourglass.lathe(side * 10.6, 0, -16, 16, 0.9, 0.8);
+    return hourglass;
+  },
 };
 
 export type ModelName = keyof typeof models;

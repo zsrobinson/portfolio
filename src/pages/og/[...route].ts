@@ -1,13 +1,12 @@
 import { OGImageRoute } from "astro-og-canvas";
 import { getCollection } from "astro:content";
-import { excerpt } from "~/lib/utils";
+import { bio, excerpt, getSortedTags } from "~/lib/utils";
 
 const posts = await getCollection("posts");
 const pages: Record<string, { title: string; description: string }> = {
   index: {
     title: "Hey there, my name’s Zach!",
-    description:
-      "I’m currently studying Computer Science and Sociology at the University of Maryland, and serve as the Editor-in-Chief of the satire magazine The Hare. I occasionally write about my experiences and projects here on this site.",
+    description: bio,
   },
   posts: {
     title: "Posts",
@@ -18,9 +17,8 @@ const pages: Record<string, { title: string; description: string }> = {
   },
   tags: {
     title: "Tags",
-    description: posts
-      .flatMap((post) => post.data.tags)
-      .filter((tag) => tag)
+    description: getSortedTags(posts)
+      .map(([tag]) => tag)
       .join(", "),
   },
 };
@@ -44,14 +42,14 @@ export const { getStaticPaths, GET } = OGImageRoute({
 
     font: {
       title: {
-        families: ["Schibsted Grotesk"],
+        families: ["Atkinson Hyperlegible Next"],
         weight: "Bold",
         lineHeight: 1.2,
         color: [0, 0, 0],
       },
 
       description: {
-        families: ["Schibsted Grotesk"],
+        families: ["Atkinson Hyperlegible Next"],
         weight: "Normal",
         lineHeight: 1.5,
         color: [0, 0, 0],
@@ -59,8 +57,8 @@ export const { getStaticPaths, GET } = OGImageRoute({
     },
 
     fonts: [
-      "https://cdn.jsdelivr.net/fontsource/fonts/schibsted-grotesk@latest/latin-400-normal.ttf",
-      "https://cdn.jsdelivr.net/fontsource/fonts/schibsted-grotesk@latest/latin-700-normal.ttf",
+      "https://cdn.jsdelivr.net/fontsource/fonts/atkinson-hyperlegible-next@latest/latin-400-normal.ttf",
+      "https://cdn.jsdelivr.net/fontsource/fonts/atkinson-hyperlegible-next@latest/latin-700-normal.ttf",
     ],
   }),
 });

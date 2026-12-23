@@ -1,5 +1,9 @@
 import type { CollectionEntry } from "astro:content";
 
+/** The introduction on the homepage, for the places that can’t have links. */
+export const bio =
+  "I’m currently studying Computer Science and Sociology at the University of Maryland, and serve as the Editor-in-Chief of the satire magazine The Hare. I occasionally write about my experiences and projects here on this site.";
+
 export function slugify(str: string) {
   return str.split(" ").join("-").toLowerCase();
 }

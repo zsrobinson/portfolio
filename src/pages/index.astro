@@ -4,6 +4,7 @@ import Baltimore from "~/components/baltimore.astro";
 import Shelf from "~/components/shelf.astro";
 import Socials from "~/components/socials.astro";
 import Root from "~/layouts/root.astro";
+import { bio } from "~/lib/utils";
 
 const tags = new Set<string>();
 
@@ -19,7 +20,7 @@ const projects = (await getCollection("projects"))
 
 <Root
   title="Zachary Robinson"
-  description="My name’s Zach. I’m currently studying Computer Science and Sociology at the University of Maryland, and serve as the Editor-in-Chief of the satire magazine The Hare. I occasionally write about my experiences and projects here on this site."
+  description={`My name’s Zach. ${bio}`}
   keywords={Array.from(tags)}
 >
   <section class="intro">
@@ -92,6 +93,9 @@ const projects = (await getCollection("projects"))
   .intro p {
     margin: 0.5rem 0 0;
   }
+  .intro em {
+    white-space: nowrap;
+  }
 
   .posts {
     display: grid;
@@ -105,7 +109,14 @@ const projects = (await getCollection("projects"))
   }
 
   @media (max-width: 1000px) {
-    .intro,
+    .intro {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .posts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 700px) {
     .posts {
       grid-template-columns: minmax(0, 1fr);
     }

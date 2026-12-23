@@ -161,21 +161,22 @@ export const models = {
         return off < 2.5 ? [1.2, 4.4] : undefined;
       }),
 
-  crossing: () =>
-    new Solid()
-      .cut((x, y) => {
-        const dx = Math.abs(x - 20);
-        const dy = Math.abs(y - 20);
-        if ((dx > 8 && dy > 8) || dx > 19 || dy > 19) return;
-        const out = Math.max(dx, dy);
-        const along = Math.min(dx, dy);
-        const kerb = out > 8 && along > 7;
-        // four bars across each road, then the line down its middle
-        const bars = out > 9.4 && out < 14 && band(along + 0.9, 3, 1.8);
-        const line = out > 15.4 && along < 0.7;
-        return [kerb || bars || line ? 1.2 : 0.08, 0.6];
-      })
-      .recline(0.75),
+  signal: () => {
+    const lamps = [-13, -4, 5];
+    const signal = new Solid()
+      .box(0, -4, 0, 6.4, 14, 3, ({ x, y, nz }) =>
+        nz < 0 && lamps.some((lamp) => inCircle(x, y, 0, lamp, 3.9)) ? 0.1 : 1,
+      )
+      .lathe(0, 0, 10, 20, 1.5, 0.7);
+    // a hood over each lamp, and a pair of fins beside it
+    for (const lamp of lamps) {
+      signal.box(0, lamp - 4, -4.6, 4, 0.4, 1.6, 1);
+      for (const side of [-1, 1])
+        signal.box(side * 8.6, lamp - 1.5, 0, 2.2, 1.6, 0.5, 0.8);
+    }
+    // green
+    return signal.ball(0, 5, -3, 2.6, 2.6, 1, 1.3);
+  },
 
   chip: () => {
     const chip = new Solid().box(0, 0, 0, 12, 12, 1.8, ({ x, y, nz }) => {

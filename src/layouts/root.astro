@@ -38,6 +38,18 @@ const ogImageURL = new URL(ogImage, Astro.site);
     <link rel="alternate" type="application/rss+xml" href="/index.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 
+    <!-- the drawings need JavaScript, so don't leave gaps for them without -->
+    <noscript>
+      <style is:inline>
+        canvas {
+          display: none !important;
+        }
+        .model {
+          height: auto !important;
+        }
+      </style>
+    </noscript>
+
     <!-- primary meta tags -->
     <title>{title}</title>
     <meta name="title" content={title} />

@@ -164,19 +164,4 @@ export class Solid {
       }
     return this;
   }
-
-  /** Lays everything back, so that it is seen more from above. */
-  recline(angle: number) {
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const p = this.points;
-    for (let i = 0; i < p.length; i += STRIDE)
-      for (const j of [i, i + 3]) {
-        const y = p[j + 1];
-        const z = p[j + 2];
-        p[j + 1] = y * cos + z * sin;
-        p[j + 2] = z * cos - y * sin;
-      }
-    return this;
-  }
 }

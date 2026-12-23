@@ -7,6 +7,6 @@ sourceCodeURL: "https://github.com/zsrobinson/streetscape"
 tech: ["React.js", "TypeScript", "Tailwind CSS"]
 
 shelf: 8
-model: crossing
+model: signal
 ink: "#00768F"
 ---

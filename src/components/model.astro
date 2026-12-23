@@ -30,10 +30,15 @@ const { name, ink } = Astro.props;
   const FRAME = 1000 / 16;
   const IDLE_FRAME = 1000 / 8;
 
+  // how long a model sways after coming into view, and then takes to settle
+  const SWAY = 6000;
+  const SETTLE = 2000;
+
   type Piece = {
     stage: Stage;
     points?: Float32Array;
     index: number;
+    shown: number;
     turn: number;
     tip: number;
     spin: number;
@@ -54,14 +59,21 @@ const { name, ink } = Astro.props;
       const piece: Piece = {
         stage,
         index,
+        shown: 0,
         turn: 0.2,
         tip: 0.2,
         spin: 0,
         hovered: false,
       };
       pieces.set(canvas, piece);
-      link.addEventListener("pointerenter", () => (piece.hovered = true));
-      link.addEventListener("pointerleave", () => (piece.hovered = false));
+      link.addEventListener("pointerenter", () => {
+        piece.hovered = true;
+        wake();
+      });
+      link.addEventListener("pointerleave", () => {
+        piece.hovered = false;
+        wake();
+      });
     });
 
   function draw(piece: Piece) {
@@ -72,8 +84,10 @@ const { name, ink } = Astro.props;
   /** Turns a model a little, and says whether that is enough to redraw it. */
   function move(piece: Piece, time: number) {
     const { turn: wasTurn, tip: wasTip, spin: wasSpin } = piece;
-    // sway in place, or look at the pointer when there is one
-    let turn = 0.2 + Math.sin(time / 2600 + piece.index * 0.9) * 0.2;
+    // sway in place for a while, or look at the pointer when there is one
+    const left = (piece.shown + SWAY + SETTLE - time) / SETTLE;
+    const sway = 0.2 * Math.max(0, Math.min(1, left));
+    let turn = 0.2 + Math.sin(time / 2600 + piece.index * 0.9) * sway;
     let tip = 0.2;
     if (pointer) {
       const box = piece.stage.canvas.getBoundingClientRect();
@@ -103,34 +117,57 @@ const { name, ink } = Astro.props;
     frame = requestAnimationFrame(tick);
     if (time - drawn < (pointer ? FRAME : IDLE_FRAME)) return;
     drawn = time;
-    for (const piece of visible) if (move(piece, time)) draw(piece);
+    let resting = true;
+    for (const piece of visible) {
+      const moved = move(piece, time);
+      if (moved) draw(piece);
+      if (moved || time < piece.shown + SWAY) resting = false;
+    }
+    if (resting) sleep();
+  }
+
+  function sleep() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  }
+  function wake() {
+    if (!frame && !still.matches) frame = requestAnimationFrame(tick);
   }
 
   // animate only while a model is on screen, and never for someone who has
   // asked for less motion
   function update() {
-    cancelAnimationFrame(frame);
+    sleep();
     visible.forEach(draw);
     build();
+  }
+
+  function load(piece: Piece) {
+    const name = piece.stage.canvas.dataset.model as ModelName;
+    piece.points ??= new Float32Array(models[name]().points);
   }
 
   /** Builds the models one frame at a time, so that a full shelf can't jam. */
   function build() {
     const next = [...visible].find((piece) => !piece.points);
     if (next) {
-      const name = next.stage.canvas.dataset.model as ModelName;
-      next.points = new Float32Array(models[name]().points);
+      load(next);
       draw(next);
       frame = requestAnimationFrame(build);
-    } else if (!still.matches && visible.size)
-      frame = requestAnimationFrame(tick);
+    } else {
+      frame = 0;
+      wake();
+    }
   }
 
   const watcher = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
       const piece = pieces.get(target)!;
-      if (isIntersecting) visible.add(piece);
-      else visible.delete(piece);
+      if (!isIntersecting) visible.delete(piece);
+      else if (!visible.has(piece)) {
+        visible.add(piece);
+        piece.shown = performance.now();
+      }
     }
     update();
   });
@@ -144,13 +181,20 @@ const { name, ink } = Astro.props;
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
   document.fonts.addEventListener("loadingdone", update);
 
+  // paper shows the whole page, and not only what was scrolled to
+  addEventListener("beforeprint", () => {
+    pieces.forEach(load);
+    pieces.forEach(draw);
+  });
+
   // a finger scrolling past isn't pointing at anything
   addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "touch")
-      pointer = { x: event.clientX, y: event.clientY };
+    if (event.pointerType === "touch") return;
+    pointer = { x: event.clientX, y: event.clientY };
+    wake();
   });
-  document.documentElement.addEventListener(
-    "pointerleave",
-    () => (pointer = undefined),
-  );
+  document.documentElement.addEventListener("pointerleave", () => {
+    pointer = undefined;
+    wake();
+  });
 </script>

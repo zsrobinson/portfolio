@@ -8,6 +8,6 @@ sourceCodeURL: "https://github.com/zsrobinson/curvature"
 tech: ["Next.js", "TypeScript", "Tailwind CSS", "Mafs"]
 
 shelf: 3
-model: coil
+model: curve
 ink: "#0000EE"
 ---

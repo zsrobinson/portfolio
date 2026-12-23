@@ -1,14 +1,18 @@
-/** How brightly a point is lit, from 0 (nearly empty) to 1 (solid). */
-type Tone =
-  | number
-  | ((
-      x: number,
-      y: number,
-      z: number,
-      nx: number,
-      ny: number,
-      nz: number,
-    ) => number);
+/** A spot on a surface, and the direction that the surface faces there. */
+type Point = {
+  x: number;
+  y: number;
+  z: number;
+  nx: number;
+  ny: number;
+  nz: number;
+};
+
+/**
+ * How heavy the characters are, from 0 (faint) to 1 (as bright as the light
+ * makes them). Past 1 stays bright even where little light falls.
+ */
+export type Tone = number | ((point: Point) => number);
 
 /** Points per square unit of surface. Lower is faster, but leaves holes. */
 const DENSITY = 5;
@@ -38,7 +42,7 @@ export class Solid {
 
   // prettier-ignore
   private put(x: number, y: number, z: number, nx: number, ny: number, nz: number, tone: Tone) {
-    const t = typeof tone === "function" ? tone(x, y, z, nx, ny, nz) : tone;
+    const t = typeof tone === "function" ? tone({ x, y, z, nx, ny, nz }) : tone;
     this.points.push(x, y, z, nx, ny, nz, t);
   }
 
@@ -114,34 +118,6 @@ export class Solid {
     return this;
   }
 
-  /** A wire wound around the y axis. */
-  coil(radius: number, wire: number, turns: number, height: number) {
-    const climb = height / (turns * TAU);
-    const n = Math.hypot(radius, climb);
-    const area = TAU * wire * n * turns * TAU;
-    for (let i = area * DENSITY; i > 0; i--) {
-      const t = this.random() * turns * TAU;
-      const b = this.random() * TAU;
-      const c = Math.cos(t);
-      const s = Math.sin(t);
-      const out = Math.cos(b);
-      const up = Math.sin(b);
-      const nx = out * c + (up * climb * s) / n;
-      const ny = (up * radius) / n;
-      const nz = out * s - (up * climb * c) / n;
-      this.put(
-        radius * c + wire * nx,
-        climb * t - height / 2 + wire * ny,
-        radius * s + wire * nz,
-        nx,
-        ny,
-        nz,
-        1,
-      );
-    }
-    return this;
-  }
-
   /**
    * A flat shape with some thickness, drawn on a 40 by 40 square. `shape`
    * returns the tone and half thickness at a spot, or nothing outside of it.
@@ -185,6 +161,21 @@ export class Solid {
         const y = p[j + 1];
         p[j] = x * cos - y * sin;
         p[j + 1] = x * sin + y * cos;
+      }
+    return this;
+  }
+
+  /** Lays everything back, so that it is seen more from above. */
+  recline(angle: number) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const p = this.points;
+    for (let i = 0; i < p.length; i += STRIDE)
+      for (const j of [i, i + 3]) {
+        const y = p[j + 1];
+        const z = p[j + 2];
+        p[j + 1] = y * cos + z * sin;
+        p[j + 2] = z * cos - y * sin;
       }
     return this;
   }

@@ -1,7 +1,11 @@
+import { fit } from "./canvas";
 import { STRIDE } from "./solid";
 
 /** Characters from faintest to heaviest. */
 const RAMP = ".,:;=+*#%@";
+
+/** The size of one character, in pixels. */
+const CELL = { width: 4.8, height: 8 };
 
 /** How far the eye is from the middle of the model, in the model's units. */
 const DISTANCE = 90;
@@ -12,12 +16,9 @@ const DISTANCE = 90;
  */
 export class Stage {
   private readonly context: CanvasRenderingContext2D;
-  private width = 0;
-  private height = 0;
-  private ratio = 0;
+  private size = { width: 0, height: 0, ratio: 1 };
   private columns = 0;
   private rows = 0;
-  private cell = { width: 0, height: 0 };
 
   // what each character of the grid shows: the nearest point and its light
   private depth = new Float32Array();
@@ -27,43 +28,40 @@ export class Stage {
   private readonly stamps = document.createElement("canvas");
   private stampedWith = "";
 
-  constructor(
-    readonly canvas: HTMLCanvasElement,
-    private readonly size = 8,
-  ) {
+  constructor(readonly canvas: HTMLCanvasElement) {
     this.context = canvas.getContext("2d")!;
   }
 
-  /** Matches the grid to the canvas's size on the page. */
-  private fit() {
-    const { clientWidth: width, clientHeight: height } = this.canvas;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    if (!width || !height) return false;
-    if (width === this.width && height === this.height && ratio === this.ratio)
-      return true;
+  /** Draws the model turned by `turn` and tipped by `tip`, in radians. */
+  draw(points: Float32Array, turn: number, tip: number) {
+    this.size = fit(this.canvas);
+    this.columns = Math.floor(this.size.width / CELL.width);
+    this.rows = Math.floor(this.size.height / CELL.height);
+    const cells = this.columns * this.rows;
+    if (!cells) return;
+    if (cells !== this.depth.length) {
+      this.depth = new Float32Array(cells);
+      this.light = new Float32Array(cells);
+    }
 
-    Object.assign(this, { width, height, ratio });
-    this.canvas.width = Math.round(width * ratio);
-    this.canvas.height = Math.round(height * ratio);
-    this.cell = { width: this.size * 0.6, height: this.size };
-    this.columns = Math.floor(width / this.cell.width);
-    this.rows = Math.floor(height / this.cell.height);
-    this.depth = new Float32Array(this.columns * this.rows);
-    this.light = new Float32Array(this.columns * this.rows);
-    return true;
+    this.stamp();
+    this.project(points, turn, tip);
+    this.fillGaps();
+    this.print();
   }
 
   private stamp() {
+    const { ratio } = this.size;
     const { color, fontFamily } = getComputedStyle(this.canvas);
-    const font = `500 ${this.size * this.ratio}px ${fontFamily}`;
+    const font = `500 ${CELL.height * ratio}px ${fontFamily}`;
     // a web font that is still loading looks different once it arrives
     const key = [color, font, document.fonts.check(font)].join();
     if (key === this.stampedWith) return;
     this.stampedWith = key;
 
-    const width = Math.ceil(this.cell.width * this.ratio) + 2;
+    const width = Math.ceil(CELL.width * ratio) + 2;
     this.stamps.width = width * RAMP.length;
-    this.stamps.height = Math.ceil(this.cell.height * this.ratio) + 2;
+    this.stamps.height = Math.ceil(CELL.height * ratio) + 2;
     const context = this.stamps.getContext("2d")!;
     context.font = font;
     context.fillStyle = color;
@@ -73,18 +71,9 @@ export class Stage {
       context.fillText(RAMP[i], (i + 0.5) * width, this.stamps.height / 2);
   }
 
-  /** Draws the model turned by `turn` and tipped by `tip`, in radians. */
-  draw(points: Float32Array, turn: number, tip: number) {
-    if (!this.fit()) return;
-    this.stamp();
-    this.project(points, turn, tip);
-    this.fillGaps();
-    this.print();
-  }
-
   private project(points: Float32Array, turn: number, tip: number) {
-    const { columns, rows, cell, depth, light } = this;
-    const scale = Math.min(this.width / 45, this.height / 43);
+    const { columns, rows, size, depth, light } = this;
+    const scale = Math.min(size.width / 45, size.height / 43);
     const cosY = Math.cos(turn);
     const sinY = Math.sin(turn);
     const cosX = Math.cos(tip);
@@ -105,8 +94,8 @@ export class Stage {
       const z = points[i + 1] * sinX + d * cosX;
 
       const near = (DISTANCE / (DISTANCE + z)) * scale;
-      const column = Math.round(columns / 2 + (x * near) / cell.width);
-      const row = Math.round(rows / 2 + (y * near) / cell.height);
+      const column = Math.round(columns / 2 + (x * near) / CELL.width);
+      const row = Math.round(rows / 2 + (y * near) / CELL.height);
       if (column < 0 || row < 0 || column >= columns || row >= rows) continue;
 
       const at = row * columns + column;
@@ -134,10 +123,17 @@ export class Stage {
   }
 
   private print() {
-    const { columns, rows, cell, ratio, depth, light, stamps } = this;
+    const { columns, depth, light, stamps } = this;
+    const { ratio } = this.size;
     const width = stamps.width / RAMP.length;
     this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    for (let at = 0; at < columns * rows; at++) {
+
+    // stand on the bottom edge, whatever the model's height
+    let last = depth.length - 1;
+    while (last > 0 && depth[last] === Infinity) last--;
+    const drop = this.rows - 1 - Math.floor(last / columns);
+
+    for (let at = 0; at <= last; at++) {
       if (depth[at] === Infinity) continue;
       const character = Math.min(
         RAMP.length - 1,
@@ -149,8 +145,8 @@ export class Stage {
         0,
         width,
         stamps.height,
-        Math.round((at % columns) * cell.width * ratio),
-        Math.round(Math.floor(at / columns) * cell.height * ratio),
+        Math.round((at % columns) * CELL.width * ratio),
+        Math.round((Math.floor(at / columns) + drop) * CELL.height * ratio),
         width,
         stamps.height,
       );

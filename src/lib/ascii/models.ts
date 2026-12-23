@@ -1,6 +1,6 @@
-import { Solid } from "./solid";
+import { Solid, type Tone } from "./solid";
 
-const inside = (
+const inRect = (
   x: number,
   y: number,
   left: number,
@@ -31,7 +31,7 @@ function toLine(
   return Math.hypot(x - ax - near * dx, y - ay - near * dy);
 }
 
-const round = (x: number, y: number, cx: number, cy: number, r: number) =>
+const inCircle = (x: number, y: number, cx: number, cy: number, r: number) =>
   Math.hypot(x - cx, y - cy) < r;
 
 /**
@@ -44,14 +44,14 @@ export const models = {
   popsicle: () =>
     new Solid()
       .cut((x, y) => {
-        if (!inside(x, y, 10, 0, 30, 29)) return;
+        if (!inRect(x, y, 10, 0, 30, 29)) return;
         const edge =
           y < 10
             ? 10 - Math.hypot(x - 20, y - 10)
             : Math.min(10 - Math.abs(x - 20), 29.4 - y);
         if (edge <= 0) return;
         const groove =
-          inside(x, y, 14.6, 8, 17.2, 25) || inside(x, y, 22.8, 8, 25.4, 25);
+          inRect(x, y, 14.6, 8, 17.2, 25) || inRect(x, y, 22.8, 8, 25.4, 25);
         return [groove ? 0.3 : 1, pillow(edge, 4, 4.6) - (groove ? 1 : 0)];
       })
       .cut((x, y) => {
@@ -61,64 +61,55 @@ export const models = {
       }),
 
   hare: () => {
+    // darker on the inside
+    const ear: Tone = ({ nz }) => (nz < -0.85 ? 0.4 : 1);
     const hare = new Solid()
-      // ears, darker on the inside
-      .ball(
-        -5.4,
-        -13.5,
-        -2.6,
-        2.1,
-        8.4,
-        1.3,
-        (...p) => (p[5] < -0.6 ? 0.45 : 1),
-        0.22,
+      .ball(-8.6, -13, 0, 2.3, 7.8, 1.3, ear, -0.32)
+      .ball(1.2, -13, 0, 2.3, 7.8, 1.3, ear, 0.42)
+      // head, with holes for eyes, then a nose
+      .ball(-4.5, -2, -1, 8, 6.6, 6, ({ x, y, z }) =>
+        z < 0 &&
+        (inCircle(x, y, -8, -3.4, 1.35) || inCircle(x, y, -1.4, -3.4, 1.35))
+          ? 0.03
+          : 1,
       )
-      .ball(
-        -4.6,
-        -13.2,
-        2.6,
-        2.1,
-        8.4,
-        1.3,
-        (...p) => (p[5] > 0.6 ? 0.45 : 1),
-        0.3,
-      )
-      // head, eyes and nose
-      .ball(-8.5, -3, 0, 6.6, 5.4, 4.9)
-      .ball(-10.4, -4.3, -4, 1.2, 1.3, 1, 0.02)
-      .ball(-10.4, -4.3, 4, 1.2, 1.3, 1, 0.02)
-      .ball(-14.8, -2.6, 0, 0.9, 0.8, 1, 0.1)
-      // body, chest and tail
-      .ball(4, 8.4, 0, 11, 10.2, 7.6)
-      .ball(-3, 6, 0, 6.6, 9, 5.6)
-      .ball(15.2, 12.6, 0, 3, 3, 3);
-    for (const side of [-1, 1])
-      hare
-        .ball(8.4, 12, side * 5, 6.8, 7, 3.6, 0.85)
-        .ball(3, 18.4, side * 5.6, 6.2, 1.5, 2.2)
-        .ball(-6, 14, side * 3, 2.1, 5.8, 2.1);
+      .ball(-5, -0.4, -7, 1.3, 0.9, 0.9, 0.2)
+      // body, haunch, feet and tail
+      .ball(2.5, 11, 1, 10.5, 9, 7)
+      .ball(7.5, 13, -4.6, 6.4, 6.4, 3.6, 0.72)
+      .ball(4.5, 19, -5.4, 6.6, 1.5, 2.2)
+      .ball(-6, 15, -3, 2, 5.4, 2)
+      .ball(14.6, 12, 1, 3.4, 3.4, 3.4);
     return hare;
   },
 
-  coil: () => new Solid().coil(12.5, 1.9, 3.5, 31),
+  // a curve, and the circle that fits its bend
+  curve: () =>
+    new Solid()
+      .cut((x, y) => {
+        const curve = 34 - ((x - 20) / 17) ** 2 * 30;
+        const steep = Math.hypot(1, ((x - 20) * 60) / 17 ** 2);
+        return x > 2.5 && x < 37.5 && Math.abs(y - curve) / steep < 1.5
+          ? [1, 1.8]
+          : undefined;
+      })
+      .hoop(0, 7.6, 4.9, 0.9, 0, Math.PI * 2, 0.7),
 
   sheets: () =>
     new Solid()
-      // a document, a spreadsheet and a slide
-      .box(-6, -6, -6, 9.6, 12, 0.7, (x, y, _z, _nx, _ny, nz) =>
-        nz < 0 && y > -15 && y < 3 && band(y, 3, 1.1) && Math.abs(x + 6) < 7
-          ? 0.2
-          : 1,
-      )
-      .box(0, 0, 0, 9.6, 12, 0.7, (x, y, _z, _nx, _ny, nz) =>
-        nz < 0 && (band(x, 4.8, 0.8) || band(y, 3, 0.7)) ? 0.2 : 1,
-      )
-      .box(6, 6, 6, 9.6, 12, 0.7, (x, y, _z, _nx, _ny, nz) => {
-        const picture =
-          inside(x, y, -1, -2, 13, 6) && !inside(x, y, 0.2, -1, 11.8, 5);
-        const lines =
-          inside(x, y, -1, 9, 13, 10.3) || inside(x, y, -1, 12.4, 9, 13.7);
-        return nz < 0 && (picture || lines) ? 0.2 : 1;
+      // a document in front of a spreadsheet
+      .box(6, -4, 5, 11, 13, 0.6, ({ x, y, nz }) => {
+        if (nz >= 0) return 0.8;
+        const edge = Math.abs(x - 6) > 9.8 || Math.abs(y + 4) > 11.8;
+        return edge || band(x - 1.2, 6.4, 1) || band(y + 3, 5, 1.1) ? 1 : 0.1;
+      })
+      .box(-6, 5, -5, 10.5, 13, 0.6, ({ x, y, nz }) => {
+        if (nz >= 0) return 0.8;
+        if (Math.abs(x + 6) > 9.2 || Math.abs(y - 5) > 11.6) return 1;
+        const line = Math.floor((y + 40) / 4) % 3;
+        const text =
+          y > -4 && y < 15 && band(y, 4, 1.4) && Math.abs(x + 6) < 6.5;
+        return text && x < 1 - line * 2 ? 1 : 0.1;
       }),
 
   note: () =>
@@ -143,7 +134,7 @@ export const models = {
 
   tablet: () =>
     new Solid()
-      .box(-2, 0, 0, 12.4, 17, 1.1, (x, y, _z, _nx, _ny, nz) => {
+      .box(-2, 0, 0, 12.4, 17, 1.1, ({ x, y, nz }) => {
         if (nz > -0.5) return 0.8;
         if (Math.abs(x + 2) > 10.6 || y < -15 || y > 13.6) return 1;
         const line = Math.floor((y + 40) / 3.6) % 3;
@@ -170,44 +161,35 @@ export const models = {
         return off < 2.5 ? [1.2, 4.4] : undefined;
       }),
 
-  crossing: () => {
-    const crossing = new Solid().cut((x, y) => {
-      const dx = Math.abs(x - 20);
-      const dy = Math.abs(y - 20);
-      if ((dx >= 5.6 && dy >= 5.6) || dx > 17 || dy > 17) return;
-      const out = Math.max(dx, dy);
-      const stripes = out > 6.8 && out < 10;
-      const centre = out > 11.5 && Math.min(dx, dy) < 0.5;
-      const along = dx > dy ? y : x;
-      if (stripes) return [band(along + 1.9, 2.8, 1.5) ? 1.2 : 0.06, 0.6];
-      return [centre ? 0.9 : 0.06, 0.6];
-    });
-    for (const [x, y, h] of [
-      [-11.8, -11.8, 5],
-      [11.8, -11.8, 2.4],
-      [-11.8, 11.8, 3],
-      [11.8, 11.8, 6],
-    ])
-      crossing.box(x, y, -h, 4.6, 4.6, h, (px, py, _z, _nx, _ny, nz) => {
-        if (!nz) return 0.5;
-        return Math.max(Math.abs(px - x), Math.abs(py - y)) > 3.7 ? 0.55 : 1;
-      });
-    return crossing;
-  },
+  crossing: () =>
+    new Solid()
+      .cut((x, y) => {
+        const dx = Math.abs(x - 20);
+        const dy = Math.abs(y - 20);
+        if ((dx > 8 && dy > 8) || dx > 19 || dy > 19) return;
+        const out = Math.max(dx, dy);
+        const along = Math.min(dx, dy);
+        const kerb = out > 8 && along > 7;
+        // four bars across each road, then the line down its middle
+        const bars = out > 9.4 && out < 14 && band(along + 0.9, 3, 1.8);
+        const line = out > 15.4 && along < 0.7;
+        return [kerb || bars || line ? 1.2 : 0.08, 0.6];
+      })
+      .recline(0.75),
 
   chip: () => {
-    const chip = new Solid()
-      .box(0, 0, -3.6, 6, 6, 1, (x, y, _z, _nx, _ny, nz) =>
-        nz < 0 && Math.abs(x) < 4 && Math.abs(y) < 4 ? 0.3 : 0.85,
-      )
-      .box(0, 0, 0, 12.5, 12.5, 2.4, (x, y) =>
-        Math.hypot(x + 9.5, y + 9.5) < 1.5 ? 0.05 : 1,
-      );
-    for (let i = -2; i <= 2; i++)
+    const chip = new Solid().box(0, 0, 0, 12, 12, 1.8, ({ x, y, nz }) => {
+      if (nz >= 0) return 0.9;
+      if (Math.max(Math.abs(x), Math.abs(y)) > 10.4) return 1;
+      return inCircle(x, y, -7, -7, 1.7) || inRect(x, y, -4, -4, 5, 5)
+        ? 1
+        : 0.14;
+    });
+    for (const at of [-8, -2.7, 2.7, 8])
       for (const side of [-1, 1])
         chip
-          .box(side * 15.6, i * 4.8, 0.6, 3, 1.1, 0.7, 0.7)
-          .box(i * 4.8, side * 15.6, 0.6, 1.1, 3, 0.7, 0.7);
+          .box(side * 14.8, at, 0.4, 2.8, 1.2, 0.6, 1)
+          .box(at, side * 14.8, 0.4, 1.2, 2.8, 0.6, 1);
     return chip;
   },
 
@@ -231,9 +213,9 @@ export const models = {
         -20,
         19,
         (y) => (y < -13 ? 1.4 + (y + 20) * 0.42 : y < -11 ? 4.6 : 5.6),
-        (_x, y) => {
+        ({ y }) => {
           if (y < -11) return 1;
-          return inside(0, y, 0, -8.5, 0, -6.8) || inside(0, y, 0, 13, 0, 14.7)
+          return inRect(0, y, 0, -8.5, 0, -6.8) || inRect(0, y, 0, 13, 0, 14.7)
             ? 0.1
             : 0.62;
         },
@@ -246,7 +228,7 @@ export const models = {
     new Solid()
       .hoop(-4, -4, 11, 1.9, 0, Math.PI * 2)
       .cut((x, y) => {
-        if (!round(x, y, 16, 16, 10)) return;
+        if (!inCircle(x, y, 16, 16, 10)) return;
         return [Math.abs(x + y - 26) < 1.1 && x < 16 ? 0.7 : 0.16, 0.3];
       })
       .ball(11, 11, 0, 2.5, 8.6, 2.5, 1, -0.785),
@@ -254,9 +236,9 @@ export const models = {
   database: () => {
     const database = new Solid();
     for (const y of [-12.5, 0, 12.5])
-      database.lathe(0, 0, y - 3.9, y + 3.9, 14, (x, py, z, _nx, ny) => {
+      database.lathe(0, 0, y - 3.9, y + 3.9, 14, ({ x, y: py, z, ny }) => {
         if (ny < -0.5) return 2;
-        return z < -11 && round(x, py, 7, y, 1.2) ? 0.05 : 0.8;
+        return z < -11 && inCircle(x, py, 7, y, 1.2) ? 0.05 : 0.8;
       });
     return database;
   },
@@ -272,19 +254,20 @@ export const models = {
       );
       if (edge <= 0) return;
       const cross =
-        inside(x, y, 9.4, 11, 12, 20) || inside(x, y, 6.2, 14.2, 15.2, 16.8);
+        inRect(x, y, 9.4, 11, 12, 20) || inRect(x, y, 6.2, 14.2, 15.2, 16.8);
       const buttons =
-        round(x, y, 29, 12, 1.5) ||
-        round(x, y, 29, 19, 1.5) ||
-        round(x, y, 25.6, 15.5, 1.5) ||
-        round(x, y, 32.4, 15.5, 1.5);
-      const sticks = round(x, y, 15.5, 22, 2.4) || round(x, y, 24.5, 22, 2.4);
+        inCircle(x, y, 29, 12, 1.5) ||
+        inCircle(x, y, 29, 19, 1.5) ||
+        inCircle(x, y, 25.6, 15.5, 1.5) ||
+        inCircle(x, y, 32.4, 15.5, 1.5);
+      const sticks =
+        inCircle(x, y, 15.5, 22, 2.4) || inCircle(x, y, 24.5, 22, 2.4);
       const raised = cross || buttons || sticks;
       return [raised ? 0.12 : 1, pillow(edge, 4, 4.4) + (raised ? 0.8 : 0)];
     }),
 
   globe: () =>
-    new Solid().ball(0, 0, 0, 17, 17, 17, (x, y, z) => {
+    new Solid().ball(0, 0, 0, 17, 17, 17, ({ x, y, z }) => {
       const tilt = Math.asin(Math.max(-1, Math.min(1, y / 17)));
       const across = Math.atan2(z, x) / (Math.PI / 6);
       const down = tilt / (Math.PI / 6);
@@ -296,23 +279,24 @@ export const models = {
     }),
 
   window: () =>
-    new Solid().box(0, 0, 0, 18.5, 13, 1.2, (x, y, _z, _nx, _ny, nz) => {
+    new Solid().box(0, 0, 0, 18.5, 13, 1.2, ({ x, y, nz }) => {
       if (nz > -0.5) return 0.8;
       if (y < -9.4)
-        return round(x, y, -15.6, -11.2, 1) || round(x, y, -12.4, -11.2, 1)
+        return inCircle(x, y, -15.6, -11.2, 1) ||
+          inCircle(x, y, -12.4, -11.2, 1)
           ? 0.05
           : 1;
-      if (inside(x, y, -12, -3.6, 12, 2)) {
-        if (!inside(x, y, -10.8, -2.4, 10.8, 0.8)) return 1;
-        return inside(x, y, -9, -1.6, -3, 0) ? 0.9 : 0.1;
+      if (inRect(x, y, -12, -3.6, 12, 2)) {
+        if (!inRect(x, y, -10.8, -2.4, 10.8, 0.8)) return 1;
+        return inRect(x, y, -9, -1.6, -3, 0) ? 0.9 : 0.1;
       }
-      return inside(x, y, -12, 4, 12, 9.4) && band(y, 2.7, 1.1) ? 0.6 : 0.24;
+      return inRect(x, y, -12, 4, 12, 9.4) && band(y, 2.7, 1.1) ? 0.8 : 0.12;
     }),
 
   lock: () =>
     new Solid()
-      .box(0, 7, 0, 12, 10, 4.6, (x, y, _z, _nx, _ny, nz) =>
-        nz < 0 && (round(x, y, 0, 4.6, 2.3) || inside(x, y, -1, 4, 1, 11.4))
+      .box(0, 7, 0, 12, 10, 4.6, ({ x, y, nz }) =>
+        nz < 0 && (inCircle(x, y, 0, 4.6, 2.3) || inRect(x, y, -1, 4, 1, 11.4))
           ? 0.03
           : 1,
       )
@@ -322,19 +306,18 @@ export const models = {
 
   whale: () => {
     const whale = new Solid()
-      .ball(-1, 9, 0, 16.5, 8.4, 8.6, (...p) => (p[4] > 0.55 ? 0.4 : 1))
-      .ball(-11, 7, -6.6, 1, 1.1, 1, 0.02)
-      .ball(-11, 7, 6.6, 1, 1.1, 1, 0.02)
-      .ball(15.5, 3.4, 0, 2.4, 6.4, 2, 1, 0.5)
-      .ball(17.4, -3, -3.6, 3, 1.2, 4.6)
-      .ball(17.4, -3, 3.6, 3, 1.2, 4.6);
-    [1, 3, 2, 1].forEach((height, i) => {
-      for (let level = 0; level < height; level++)
-        // prettier-ignore
-        whale.box(i * 5.4 - 9, -2 - level * 5, 0, 2.3, 2.1, 3.6, (x, _y, _z, _nx, _ny, nz) =>
-          nz && band(x, 1.8, 0.6) ? 0.25 : 1,
-        );
-    });
+      .ball(-3, 9, 0, 15.5, 8.6, 8, ({ x, y, z, ny }) => {
+        if (inCircle(x, y, -11.5, 7, 1.7) && z < 0) return 0.03;
+        return ny > 0.5 ? 0.35 : 1;
+      })
+      // the tail, bent up to two flukes
+      .ball(12, 4.5, 0, 6.5, 2.8, 2.6, 1, -0.75)
+      .ball(12.6, -4.4, 0, 4.4, 1.9, 1.4, 1, 0.5)
+      .ball(18.6, -3.2, 0, 3.9, 1.8, 1.4, 1, -0.75);
+    for (const x of [-13, -6, 1])
+      whale.box(x, -4.4, 0, 2.7, 2.9, 3, ({ x: px, nz }) =>
+        nz && band(px - x + 2.2, 1.9, 0.7) ? 0.2 : 1,
+      );
     return whale;
   },
 
@@ -348,29 +331,28 @@ export const models = {
         : Math.min(17 - dx, 11.4 - dy);
       const tail = y > 24 && y < 36 && x > 9.5 && x < 9.5 + (36 - y) * 0.85;
       if (edge <= 0 && !tail) return;
-      const dots = [12, 20, 28].some((cx) => round(x, y, cx, 15, 2));
+      const dots = [12, 20, 28].some((cx) => inCircle(x, y, cx, 15, 2));
       return [dots ? 0.05 : 1, edge > 0 ? pillow(edge, 2.6, 3) : 1.8];
     }),
 
   record: () =>
     new Solid().cut((x, y) => {
       const out = Math.hypot(x - 20, y - 20);
-      if (out < 1 || out > 17.5) return;
-      if (out < 5.6 || out > 16.6) return [1, 0.7];
-      const etched = band(Math.atan2(y - 20, x - 20) * 3 + 20, 9.42, 0.5);
-      return [etched ? 0.9 : band(out, 1.9, 0.95) ? 0.6 : 0.16, 0.7];
+      if (out < 1.7 || out > 18.5) return;
+      const groove = [9, 12.2, 15.4].some((at) => Math.abs(out - at) < 0.65);
+      return [groove ? 0.08 : out < 6.4 ? 1.3 : 0.62, 0.7];
     }),
 
   laptop: () =>
     new Solid()
-      .box(0, -4.5, 7.5, 16, 10.5, 0.7, (x, y, _z, _nx, _ny, nz) => {
+      .box(0, -4.5, 7.5, 16, 10.5, 0.7, ({ x, y, nz }) => {
         if (nz > -0.5) return 0.8;
-        if (!inside(x, y, -14.4, -13.4, 14.4, 4.4)) return 1;
+        if (!inRect(x, y, -14.4, -13.4, 14.4, 4.4)) return 1;
         const line = Math.floor((y + 40) / 3) % 3;
         const text = y > -11 && y < 1 && band(y, 3, 1.1);
         return text && x > -12 && x < 2 + line * 3 ? 0.9 : 0.14;
       })
-      .box(0, 7.6, -2.5, 16, 0.9, 10, (x, _y, z, _nx, ny) => {
+      .box(0, 7.6, -2.5, 16, 0.9, 10, ({ x, z, ny }) => {
         if (ny > -0.5) return 0.8;
         const keys = Math.abs(x) < 14 && z > -4 && z < 5.5;
         const pad = Math.abs(x) < 4 && z > -11 && z < -5.5;
@@ -386,14 +368,12 @@ export const models = {
   containers: () => {
     const containers = new Solid();
     for (const [x, y] of [
-      [-1.5, 9.5],
-      [2.5, -4.5],
+      [-2.5, 9.6],
+      [2.5, -7.6],
     ])
-      // prettier-ignore
-      containers.box(x, y, 0, 15.5, 6.7, 6.5, (px, py, z, nx, _ny, nz) => {
-        if (Math.abs(py - y) > 5.6) return 1;
-        if (nz) return band(px, 2.6, 1.1) ? 0.35 : 1;
-        return nx && Math.abs(z) < 0.5 ? 0.1 : 0.8;
+      containers.box(x, y, 0, 15.5, 6.6, 5, ({ x: px, y: py, nz }) => {
+        if (Math.abs(py - y) > 5.4 || Math.abs(px - x) > 14.6) return 1;
+        return nz && band(px - x, 4.6, 1.7) ? 0.12 : 0.75;
       });
     return containers;
   },
@@ -401,10 +381,10 @@ export const models = {
   house: () =>
     new Solid()
       .cut((x, y) => {
-        if (!inside(x, y, 7, 16, 33, 36)) return;
-        const door = inside(x, y, 17, 25.5, 23, 36);
+        if (!inRect(x, y, 7, 16, 33, 36)) return;
+        const door = inRect(x, y, 17, 25.5, 23, 36);
         const panes =
-          inside(x, y, 9.5, 21, 14.5, 27) || inside(x, y, 25.5, 21, 30.5, 27);
+          inRect(x, y, 9.5, 21, 14.5, 27) || inRect(x, y, 25.5, 21, 30.5, 27);
         return [door || panes ? 0.12 : 0.8, 7];
       })
       .cut((x, y) => {
@@ -416,20 +396,21 @@ export const models = {
 
   plug: () =>
     new Solid()
-      .box(0, -5, 0, 8.5, 11, 5.5, (x, y, _z, _nx, _ny, nz) => {
-        if (nz > -0.5 || y > -6.5) return 0.75;
-        return band(x + 0.6, 2.1, 1) ? 1.3 : 0.12;
+      // a network plug, with its contacts and the clip on top
+      .box(0, -4, 0, 9.5, 10, 5, ({ x, y, nz }) => {
+        if (nz >= 0) return 0.8;
+        if (y > -4) return y < -2.6 ? 0.05 : 1;
+        return band(x + 1.15, 4.6, 2.3) ? 1.2 : 0.06;
       })
-      .box(0, -4, 7, 2.6, 8.5, 0.6)
-      .box(0, 8, 0, 6, 2.4, 4.4, 1)
-      .lathe(0, 0, 10, 20, 2.5, (_x, y) => (band(y, 2.4, 1.2) ? 0.6 : 1)),
+      .box(0, 8.4, 0, 5, 3, 3.6, 0.7)
+      .lathe(0, 0, 11, 20, 2.6, 0.9),
 
   penguin: () => {
     const penguin = new Solid()
-      .ball(0, 5, 0, 10.5, 12.5, 8.5, (x, y, z) =>
+      .ball(0, 5, 0, 10.5, 12.5, 8.5, ({ x, y, z }) =>
         z < 0 && Math.hypot(x / 7.4, (y - 6) / 10.4) < 1 ? 0.1 : 1,
       )
-      .ball(0, -11, 0, 7.4, 7, 7, (x, y, z) =>
+      .ball(0, -11, 0, 7.4, 7, 7, ({ x, y, z }) =>
         z < 0 && Math.hypot((Math.abs(x) - 2.6) / 2.7, (y + 11) / 3.6) < 1
           ? 0.1
           : 1,
@@ -453,7 +434,7 @@ export const models = {
         -16,
         16,
         (y) => 1.1 + 8.6 * Math.min(1, Math.abs(y) / 13) ** 1.4,
-        (_x, y) => (inside(0, y, 0, -7, 0, 0) || y > 8 ? 1.1 : 0.14),
+        ({ y }) => (inRect(0, y, 0, -7, 0, 0) || y > 8 ? 1.1 : 0.22),
       );
     for (const side of [-1, 1])
       hourglass.lathe(side * 10.6, 0, -16, 16, 0.9, 0.8);

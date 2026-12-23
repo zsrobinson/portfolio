@@ -6,7 +6,7 @@
 
 /** Light mode's colour, then dark mode's. */
 const INKS = {
-  line: ["#000000", "#ffffff"],
+  line: ["#000000", "#e6e6e6"],
   faint: ["#8a8a8a", "#8c8c8c"],
   red: ["#c01f1f", "#ff7a70"],
   orange: ["#d43d00", "#ff8f5c"],
@@ -29,6 +29,7 @@ const PAVEMENT = 12;
 const HOUSE = 9;
 const TOWER = 9;
 const SIGN = 14;
+const CRAB = 9;
 
 const TALL = [
   ".=======.",
@@ -80,36 +81,31 @@ const CLOUD = ["  .--.   ", " (    ).  ", "(___.___) "];
 const SUN = ["\\|/", "-O-", "/|\\"];
 const MOON = [" .-.", "( ( ", " '-'"];
 
-/** How high the sun is over Baltimore, in degrees. */
-function sunHeight(now: Date) {
+const TIME_ZONE = "America/New_York";
+const LATITUDE = 39.29;
+const LONGITUDE = -76.61;
+
+/** Whether the sun is down in Baltimore, to within twenty minutes or so. */
+function isNight(now: Date) {
   const rad = Math.PI / 180;
-  const days = now.getTime() / 864e5 - 10957.5;
-  const mean = (357.528 + 0.9856003 * days) * rad;
-  const along =
-    (280.46 +
-      0.9856474 * days +
-      1.915 * Math.sin(mean) +
-      0.02 * Math.sin(2 * mean)) *
-    rad;
-  const tilt = 23.439 * rad;
-  const up = Math.asin(Math.sin(tilt) * Math.sin(along));
-  const east = Math.atan2(Math.cos(tilt) * Math.sin(along), Math.cos(along));
-  const hour = (280.46062 + 360.98564737 * days - 76.61) * rad - east;
-  const latitude = 39.29 * rad;
-  return (
-    Math.asin(
-      Math.sin(latitude) * Math.sin(up) +
-        Math.cos(latitude) * Math.cos(up) * Math.cos(hour),
-    ) / rad
-  );
+  const days = now.getTime() / 864e5;
+  // the season sets how far north the sun is, and the hour how far around
+  const north = -23.44 * Math.cos(((days + 10) / 365.2425) * 2 * Math.PI) * rad;
+  const around = ((days % 1) * 360 - 180 + LONGITUDE) * rad;
+  const latitude = LATITUDE * rad;
+  const height =
+    Math.sin(latitude) * Math.sin(north) +
+    Math.cos(latitude) * Math.cos(north) * Math.cos(around);
+  return height < Math.sin(-2 * rad);
 }
 
 export class Street {
   cells: (Cell | undefined)[] = [];
-  /** Where the crab is heading, when someone is pointing at the street. */
+  /** Where someone is pointing, for the crab to follow. */
   pointer: number | undefined;
 
-  private frame = 0;
+  // starts between blinks, for anyone who only sees the first frame
+  private frame = 60;
   private crab = { x: 6, to: 20, wait: 0, cheer: 0 };
 
   constructor(public columns: number) {}
@@ -119,25 +115,30 @@ export class Street {
     this.crab.cheer = 12;
   }
 
+  /** Where the crab is heading, without leaving the street. */
+  private target() {
+    const to = Math.round(this.pointer ?? this.crab.to);
+    return Math.max(0, Math.min(this.columns - CRAB, to));
+  }
+
   /** Moves everything on by a step, about an eighth of a second. */
   step() {
     this.frame++;
     const crab = this.crab;
     if (crab.cheer > 0) crab.cheer--;
-    const last = this.columns - 9;
-    const to = Math.max(0, Math.min(last, Math.round(this.pointer ?? crab.to)));
+    const to = this.target();
     if (crab.x !== to) crab.x += Math.sign(to - crab.x);
     else if (this.pointer === undefined && ++crab.wait > 30) {
       // potter off somewhere else
       crab.wait = 0;
-      crab.to = Math.floor(Math.random() * last);
+      crab.to = Math.floor(Math.random() * (this.columns - CRAB));
     }
   }
 
   draw(now: Date) {
     const { columns, frame } = this;
     this.cells = new Array(columns * ROWS).fill(undefined);
-    const night = sunHeight(now) < -2;
+    const night = isNight(now);
 
     // the row of houses is as long as fits beside the tower and the harbor
     const houses = Math.max(
@@ -150,21 +151,14 @@ export class Street {
     this.sky(night, harbor);
     this.harbor(night, harbor);
 
-    // a clear strip behind the tower, then the tower and its clock
     this.stamp(BROMO, tower, PAVEMENT - BROMO.length, "brown");
-    const hour =
-      (Number(
-        new Intl.DateTimeFormat("en-US", {
-          timeZone: "America/New_York",
-          hour: "numeric",
-          hourCycle: "h23",
-        }).format(now),
-      ) *
-        60 +
-        now.getMinutes()) /
-      60;
-    // four strokes are enough for an hour hand, as each has two ends
-    const hand = "|/-\\"[Math.round(((hour % 6) / 6) * 4) % 4];
+    // the clock has room for one hand, pointing to the nearest eighth
+    const hour = now.toLocaleString("en-US", {
+      timeZone: TIME_ZONE,
+      hour: "numeric",
+      hourCycle: "h23",
+    });
+    const hand = "|/-\\"[Math.round((Number(hour) % 6) / 1.5) % 4];
     this.put(tower + 4, 4, hand, night ? "gold" : "line");
 
     for (let i = 0; i < houses; i++) this.house(i, night);
@@ -177,7 +171,7 @@ export class Street {
     }
 
     const crab = this.crab;
-    const walking = crab.x !== Math.round(this.pointer ?? crab.to);
+    const walking = crab.x !== this.target();
     const legs = walking && frame % 2 ? "\\\\(__)//" : "//(__)\\\\";
     const eyes = frame % 40 < 2 ? "--" : "oo";
     const claws = crab.cheer % 4 > 1 ? ["(/", "\\)"] : ["(\\", "/)"];
@@ -204,7 +198,7 @@ export class Street {
   private sky(night: boolean, harbor: number) {
     const { columns, frame } = this;
     if (night) {
-      for (let i = 0; i < columns; i += 5) {
+      for (let i = 2; i < columns; i += 5) {
         const twinkling = (frame + i * 7) % 60 < 6;
         this.put(
           i + ((i * 7) % 4),

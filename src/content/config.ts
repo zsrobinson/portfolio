@@ -22,30 +22,19 @@ const posts = defineCollection({
     }),
 });
 
-const tech = z.enum([
-  "Astro",
-  "React.js",
-  "Tailwind CSS",
-  "Next.js",
-  "TypeScript",
-  "Mafs",
-  "p5.js",
-  "Svelte",
-  "JavaScript",
-  "Vanilla JavaScript",
-]);
-
 const projects = defineCollection({
   schema: z.object({
     title: z.string(),
     /** The line under the project's name on the homepage. */
     summary: z.string(),
-    description: z.string().optional(),
-    date: z.date(),
-    ongoing: z.boolean().optional(),
     deploymentURL: z.string().url().optional(),
     sourceCodeURL: z.string().url().optional(),
-    tech: tech.or(z.string()).array(),
+
+    // kept for the record, and not shown anywhere at the moment
+    description: z.string().optional(),
+    date: z.date().optional(),
+    ongoing: z.boolean().optional(),
+    tech: z.string().array().optional(),
 
     /** Its place on the homepage, lowest first. Without one it isn't shown. */
     shelf: z.number().optional(),

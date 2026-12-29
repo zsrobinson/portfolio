@@ -1,6 +1,9 @@
-import { defineCollection, z } from "astro:content";
+import { defineCollection } from "astro:content";
+import { z } from "astro/zod";
+import { glob } from "astro/loaders";
 
 const posts = defineCollection({
+  loader: glob({ base: './src/content/posts', pattern: '**/*.md' }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),
@@ -28,6 +31,7 @@ const tech = z.enum([
 ]);
 
 const projects = defineCollection({
+  loader: glob({ base: './src/content/projects', pattern: '**/*.md' }),
   schema: z.object({
     title: z.string(),
     description: z.string(),

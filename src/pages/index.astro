@@ -8,7 +8,11 @@ import Root from "~/layouts/root.astro";
 const tags = new Set<string>();
 
 let posts = await getCollection("posts");
-posts.forEach((p) => p.data.tags?.forEach((t) => tags.add(t)));
+posts.forEach((p) => {
+  p.data.tags?.forEach((t) => {
+    tags.add(t);
+  });
+});
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 posts = posts.slice(0, 6);
 
@@ -24,32 +28,30 @@ projects.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
   <p>Hey there, my name’s Zach!</p>
 
   <p>
-    I’m currently studying Computer Science and Sociology at the <a
-      href="https://umd.edu"
-      target="_blank">University of Maryland</a
-    >, and serve as the Editor-in-Chief of the satire magazine <a
-      href="https://theumdhare.com"
-      target="_blank"><em>The Hare</em></a
-    >. I occasionally write about my experiences and projects here on this site.
+    I’m currently studying Computer Science and Sociology at the{" "}
+    <a href="https://umd.edu" target="_blank">University of Maryland</a>, and
+    serve as the Editor-in-Chief of the satire magazine{" "}
+    <a href="https://theumdhare.com" target="_blank"><em>The Hare</em></a>. I
+    occasionally write about my experiences and projects here on this site.
   </p>
 
   <Socials />
 
   <h2>Latest Posts</h2>
   <PostList posts={posts} />
-  <p>View all posts <a href="/posts">here</a>.</p>
+  <p><a href="/posts">View all posts.</a></p>
 
   <h2>Featured Projects</h2>
   <ProjectList projects={projects} />
   <p>
-    View all projects <a href="https://github.com/zsrobinson" target="_blank"
-      >here</a
-    >.
+    <a href="https://github.com/zsrobinson" target="_blank">
+      View all projects.
+    </a>
   </p>
 </Root>
 
 <style>
-  h2 {
-    margin-top: 32px;
-  }
+h2 {
+  margin-top: 32px;
+}
 </style>

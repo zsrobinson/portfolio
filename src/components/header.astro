@@ -20,31 +20,31 @@ import HorizontalRule from "./horizontal-rule.astro";
 <HorizontalRule />
 
 <style>
-  div {
-    margin: 0;
-    text-align: right;
-    padding-right: 1ch;
-  }
-  pre {
-    margin: 0;
-  }
-  nav > * {
-    display: block;
-    margin-right: 1ch;
-    text-align: right;
-  }
+div {
+  margin: 0;
+  text-align: right;
+  padding-right: 1ch;
+}
+pre {
+  margin: 0;
+}
+nav > * {
+  display: block;
+  margin-right: 1ch;
+  text-align: right;
+}
 
-  header + :global(.hr) {
-    margin-bottom: 2rem;
-  }
-  a:has(pre) {
-    text-decoration: none;
-    color: unset;
-  }
-  header {
-    line-height: 1;
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
-  }
+header + :global(.hr) {
+  margin-bottom: 2rem;
+}
+a:has(pre) {
+  text-decoration: none;
+  color: unset;
+}
+header {
+  line-height: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+}
 </style>

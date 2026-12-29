@@ -5,11 +5,13 @@ import PostList from "~/components/post-list.astro";
 import Root from "~/layouts/root.astro";
 
 export const prerender = false;
+
 const posts = await getCollection("posts");
 const q = Astro.url.searchParams.get("q") || "";
 
 const fuse = new Fuse(posts, {
   ignoreLocation: true,
+  threshold: 0.2,
   keys: [
     { name: "data.title", weight: 0.7 },
     { name: "data.tags", weight: 0.5 },
@@ -17,23 +19,33 @@ const fuse = new Fuse(posts, {
   ],
 });
 
-const results = fuse.search(q);
+const results = q ? fuse.search(q) : [];
 ---
 
 <Root title="Search · Zachary Robinson" noIndex>
   {q ? <h1>Search Results: {q}</h1> : <h1>Search</h1>}
+  <br>
 
   <form class="flex gap-4 py-4">
     <input
       name="q"
+      aria-label="Search"
       placeholder="Search"
       value={q}
-      autofocus={q === "" || results.length === 0}
-    />
+      // biome-ignore lint/a11y/noAutofocus: search page
+      autofocus={!q}
+    >
 
-    <button type="submit"> Submit </button>
+    <button type="submit">Submit</button>
   </form>
+  <br>
 
   {q && results.length === 0 && <p class="font-semibold">No results found.</p>}
   <PostList posts={results.map((r) => r.item)} />
 </Root>
+
+<style>
+input {
+  margin-right: 0.5rem;
+}
+</style>

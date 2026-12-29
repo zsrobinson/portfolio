@@ -7,12 +7,13 @@ export function slugify(str: string) {
 export function getSortedTags(posts: CollectionEntry<"posts">[]) {
   const tags = new Map<string, number>();
 
-  posts.forEach((post) =>
+  posts.forEach((post) => {
     post.data.tags?.forEach((tag) => {
       const count = tags.get(tag) ?? 0;
       tags.set(tag, count + 1);
-    }),
-  );
+    });
+  });
+
 
   // sort by occurrence and then alphabetically
   return Array.from(tags).sort((a, b) => {

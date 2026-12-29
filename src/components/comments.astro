@@ -5,6 +5,7 @@ export const API = "https://hacker-news.firebaseio.com/v0";
 
 import { z } from "astro/zod";
 import Comment from "./comment.astro";
+
 const res = await fetch(`${API}/item/${id}.json`);
 const json: unknown = await res.json();
 
@@ -19,13 +20,16 @@ const schema = z.object({
   descendants: z.number(),
   by: z.string(),
 });
+
 const data = schema.parse(json);
 ---
 
 <p>
-  {data.descendants} comment{data.descendants === 1 ? " has" : "s have"} been left
-  on HackerNews. Join the discussion <a
-    href={`https://news.ycombinator.com/item?id=${id}`}>here</a
-  >.
+  {data.descendants} comment{data.descendants === 1 ? " has" : "s have"} been
+  left on HackerNews.{" "}
+  <a href={`https://news.ycombinator.com/item?id=${id}`}>
+    Join the discussion.
+  </a>
 </p>
+
 {data.kids?.map((kid) => <Comment id={kid} />)}

@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import { getCollection, type CollectionEntry } from "astro:content";
+import { type CollectionEntry, getCollection, render } from "astro:content";
 import Comments from "~/components/comments.astro";
 import HorizontalRule from "~/components/horizontal-rule.astro";
 import PostList from "~/components/post-list.astro";
@@ -11,18 +11,21 @@ import { slugify } from "~/lib/utils";
 export async function getStaticPaths() {
   const posts = await getCollection("posts");
   return posts.map((post) => ({
-    params: { slug: post.slug },
+    params: { slug: post.id },
     props: post,
   }));
 }
 
-const { data, render, body, slug } = Astro.props as CollectionEntry<"posts">;
-const { Content, remarkPluginFrontmatter } = await render();
-const mins = remarkPluginFrontmatter.minutesRead.split(" ")[0];
+const post = Astro.props as CollectionEntry<"posts">;
+const { data, body, id } = post;
+const { Content } = await render(post);
+
+const words = body?.trim().split(/\s+/).length ?? 0;
+const mins = Math.max(1, Math.round(words / 238));
 
 const posts = (await getCollection("posts"))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
-  .filter((x) => x.slug !== slug)
+  .filter((x) => x.id !== id)
   .toSpliced(3);
 ---
 
@@ -31,7 +34,6 @@ const posts = (await getCollection("posts"))
   description={body}
   keywords={data.tags}
   parent="Posts"
-  ogImage={`/og/posts/${slug}.png`}
 >
   <article>
     <h1>{data.title}</h1>
@@ -41,28 +43,24 @@ const posts = (await getCollection("posts"))
         {data.date.toISOString().split("T")[0]}
       </time>
 
-      {
-        data.updatedDate && (
-          <time title={data.updatedDate.toISOString()}>
-            · Updated {data.date.toISOString().split("T")[0]}
-          </time>
-        )
-      }
+      {data.updatedDate && (
+        <time title={data.updatedDate.toISOString()}>
+          · Updated {data.updatedDate.toISOString().split("T")[0]}
+        </time>
+      )}
 
-      · By Zachary Robinson · {mins} minute read<br />{
-        data.tags?.map((t) => (
-          <span>
-            <a href={`/tags/${slugify(t)}`}>{slugify(t)}</a>
-          </span>
-        ))
-      }
+      · By Zachary Robinson · {mins} minute read<br>
+
+      {data.tags?.map((t) => (
+        <>
+          <a href={`/tags/${slugify(t)}`}>{slugify(t)}</a>{" "}
+        </>
+      ))}
     </p>
 
-    {
-      data.coverAlt && data.cover && (
-        <Image src={data.cover} alt={data.coverAlt} loading="eager" />
-      )
-    }
+    {data.coverAlt && data.cover && (
+      <Image src={data.cover} alt={data.coverAlt} loading="eager" />
+    )}
 
     <Content />
   </article>
@@ -86,26 +84,26 @@ const posts = (await getCollection("posts"))
 </Root>
 
 <style>
-  .byline {
-    margin: 1rem 0 2rem 0;
-  }
+.byline {
+  margin: 1rem 0 2rem 0;
+}
 
-  article > .byline + :global(blockquote) {
-    margin-bottom: 2rem;
-  }
+article > .byline + :global(blockquote) {
+  margin-bottom: 2rem;
+}
 
-  article > img + :global(blockquote) {
-    margin-bottom: 2rem;
-  }
+article > img + :global(blockquote) {
+  margin-bottom: 2rem;
+}
 
-  article + :global(.hr) {
-    margin: 2rem 0 2rem 0;
-  }
+article + :global(.hr) {
+  margin: 2rem 0 2rem 0;
+}
 
-  .byline a {
-    display: inline-block;
-  }
-  .byline a::before {
-    content: "#";
-  }
+.byline a {
+  display: inline-block;
+}
+.byline a::before {
+  content: "#";
+}
 </style>

@@ -5,6 +5,7 @@ export type Props = { posts: CollectionEntry<"posts">[] };
 const { posts } = Astro.props;
 
 const descriptions = posts.map((post) => {
+  if (!post.body) return "";
   const lines = post.body.replaceAll("\r\n", "\n\n").split("\n\n");
   if (lines.at(0)?.trim().startsWith(">")) lines.shift();
   return lines
@@ -17,33 +18,29 @@ const descriptions = posts.map((post) => {
 ---
 
 <ul>
-  {
-    posts.map((post, i) => (
-      <li>
-        <time datetime={post.data.date.toISOString()}>
-          {post.data.date.toISOString().split("T")[0]}
-        </time>
-        <span>|</span>
-        <a href={`/posts/${post.slug}`}>{post.data.title}</a>
-
-        <blockquote>{descriptions[i]}</blockquote>
-      </li>
-    ))
-  }
+  {posts.map((post, i) => (
+    <li>
+      <time datetime={post.data.date.toISOString()}>
+        {post.data.date.toISOString().split("T")[0]}
+      </time>{" "}
+      <span>|</span> <a href={`/posts/${post.id}`}>{post.data.title}</a>
+      <blockquote>{descriptions[i]}</blockquote>
+    </li>
+  ))}
 </ul>
 
 <style>
-  ul {
-    list-style: none;
-    padding: 0;
-  }
-  li > :not(blockquote) {
-    font-weight: bold;
-  }
-  blockquote {
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
+ul {
+  list-style: none;
+  padding: 0;
+}
+li > :not(blockquote) {
+  font-weight: bold;
+}
+blockquote {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
 </style>

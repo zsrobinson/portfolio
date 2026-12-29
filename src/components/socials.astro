@@ -1,22 +1,18 @@
 <script>
-  // super sneaky email obfuscation
-  setTimeout(() => {
-    const parts = ["bWVA", "enNyb2JpbnNvbg==", "LmNvbQ=="];
-    const string = parts.map((part) => atob(part)).join("");
-    const anchor = document.querySelector<HTMLAnchorElement>("#aGkgdGhlcmUh");
-    if (anchor) anchor.href = "mailto:" + string;
-  }, 250);
+// super sneaky email obfuscation
+setTimeout(() => {
+  const parts = ["bWVA", "enNyb2JpbnNvbg==", "LmNvbQ=="];
+  const string = parts.map((part) => atob(part)).join("");
+  const anchor = document.querySelector<HTMLAnchorElement>("#aGkgdGhlcmUh");
+  if (anchor) anchor.href = "mailto:" + string;
+}, 250);
 </script>
 
 <p>
-  My personal projects are hosted on <a
-    href="https://github.com/zsrobinson"
-    target="_blank">GitHub</a
-  >, and my work experience is listed on <a
-    href="https://www.linkedin.com/in/zsrobinson05"
-    target="_blank">LinkedIn</a
-  >. I’m also able to be reached via <a
-    href="mailto:obfuscated@example.com"
-    id="aGkgdGhlcmUh">email</a
-  >.
+  My personal projects are hosted on{" "}
+  <a href="https://github.com/zsrobinson" target="_blank">GitHub</a>, and my
+  work experience is listed on{" "}
+  <a href="https://www.linkedin.com/in/zsrobinson05" target="_blank">LinkedIn</a
+  >. I’m also able to be reached via{" "}
+  <a href="mailto:obfuscated@example.com" id="aGkgdGhlcmUh">email</a>.
 </p>

@@ -7,20 +7,15 @@ const posts = await getCollection("posts");
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 ---
 
-<Root
-  title="Posts · Zachary Robinson"
-  parent="Posts"
-  ogImage="/og/posts.png"
-  noIndex
->
+<Root title="Posts · Zachary Robinson" parent="Posts" noIndex>
   <h1>Posts</h1>
   <span>({posts.length})</span>
   <PostList posts={posts} />
 </Root>
 
 <style>
-  h1 {
-    display: inline;
-    margin-right: 4px;
-  }
+h1 {
+  display: inline;
+  margin-right: 4px;
+}
 </style>

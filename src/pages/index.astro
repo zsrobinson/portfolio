@@ -1,5 +1,7 @@
 ---
 import { getCollection } from "astro:content";
+import HorizontalRule from "~/components/horizontal-rule.astro";
+import Intro from "~/components/intro.astro";
 import PostList from "~/components/post-list.astro";
 import ProjectList from "~/components/project-list.astro";
 import Socials from "~/components/socials.astro";
@@ -25,21 +27,16 @@ projects.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
   description="My name’s Zach. I’m currently studying Computer Science and Sociology at the University of Maryland, and serve as the Editor-in-Chief of the satire magazine The Hare. I occasionally write about my experiences and projects here on this site."
   keywords={Array.from(tags)}
 >
-  <p>Hey there, my name’s Zach!</p>
-
-  <p>
-    I’m currently studying Computer Science and Sociology at the{" "}
-    <a href="https://umd.edu" target="_blank">University of Maryland</a>, and
-    serve as the Editor-in-Chief of the satire magazine{" "}
-    <a href="https://theumdhare.com" target="_blank"><em>The Hare</em></a>. I
-    occasionally write about my experiences and projects here on this site.
-  </p>
-
+  <Intro />
   <Socials />
+
+  <HorizontalRule />
 
   <h2>Latest Posts</h2>
   <PostList posts={posts} />
   <p><a href="/posts">View all posts.</a></p>
+
+  <HorizontalRule />
 
   <h2>Featured Projects</h2>
   <ProjectList projects={projects} />

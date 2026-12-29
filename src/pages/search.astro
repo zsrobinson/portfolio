@@ -26,7 +26,7 @@ const results = q ? fuse.search(q) : [];
   {q ? <h1>Search Results: {q}</h1> : <h1>Search</h1>}
   <br>
 
-  <form class="flex gap-4 py-4">
+  <form>
     <input
       name="q"
       aria-label="Search"
@@ -45,7 +45,20 @@ const results = q ? fuse.search(q) : [];
 </Root>
 
 <style>
+form {
+  display: flex;
+  gap: 1ch;
+}
+input,
+button {
+  box-sizing: border-box;
+  height: 2rem;
+  margin: 0;
+  border: 1px solid;
+  padding: 0 calc(1ch - 1px);
+  font: inherit;
+}
 input {
-  margin-right: 0.5rem;
+  width: 24ch;
 }
 </style>

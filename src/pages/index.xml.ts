@@ -18,7 +18,7 @@ export const GET: APIRoute = async (context) => {
       .map((post) => ({
         title: post.data.title,
         pubDate: post.data.date,
-        link: `/posts/${post.slug}/`,
+        link: `/posts/${post.id}/`,
         description: post.body.split(" ").slice(0, 50).join(" ") + "...",
       }))
       .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime()),

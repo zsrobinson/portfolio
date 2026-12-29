@@ -1,5 +1,6 @@
 ---
 import Footer from "~/components/footer.astro";
+import Hare from "~/components/hare.astro";
 import Header from "~/components/header.astro";
 import "~/styles/globals.css";
 import "~/styles/fonts.css";
@@ -87,7 +88,7 @@ const trimmedDescription =
     <!-- umami analytics -->
     {process.env.NODE_ENV !== "development" && (
       <script
-        defer
+        async
         src="https://cloud.umami.is/script.js"
         data-website-id="23440616-c52a-4f08-b14d-5b2b0fb26c91"
       />
@@ -102,5 +103,6 @@ const trimmedDescription =
     </main>
 
     <Footer />
+    <Hare />
   </body>
 </html>

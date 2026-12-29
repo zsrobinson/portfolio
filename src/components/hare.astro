@@ -1,0 +1,272 @@
+<pre class="hare" aria-hidden="true" hidden></pre>
+
+<style>
+.hare {
+  position: absolute;
+  bottom: 100%;
+  left: calc(var(--col) * 1ch);
+  width: 11ch;
+  margin: 0;
+  line-height: 1rem;
+  cursor: pointer;
+  user-select: none;
+}
+</style>
+
+<script>
+const WIDTH = 11;
+const SKY = 4;
+
+const draw = (art: string) =>
+  art
+    .split("\n")
+    .slice(1, -1)
+    .map((row) => row.padEnd(WIDTH));
+
+// bottom row of each drawing replaces part of the horizontal rule
+const POSES = {
+  sit: draw(String.raw`
+     (\
+     ( ')
+  .-"  (
+ o(_,)_))
+`),
+  ear: draw(String.raw`
+    __
+   ''( ')
+  .-"  (
+ o(_,)_))
+`),
+  wink: draw(String.raw`
+     (\
+     ( -)
+  .-"  (
+ o(_,)_))
+`),
+  up: draw(String.raw`
+
+    \\__
+ .-""  ' )
+o/_)--\_\
+`),
+  down: draw(String.raw`
+
+     \\__
+  .-"" ' )
+ o(_//_/
+`),
+};
+
+const MIRROR: Record<string, string> = {
+  "(": ")",
+  ")": "(",
+  "/": "\\",
+  "\\": "/",
+};
+const flip = (row: string) =>
+  [...row]
+    .reverse()
+    .map((c) => MIRROR[c] ?? c)
+    .join("");
+
+const hare = document.querySelector<HTMLElement>(".hare")!;
+
+const rules = [...document.querySelectorAll<HTMLElement>(".hr")].map((el) => {
+  const text = el.querySelector("span")!;
+  const { left, right } = el.dataset;
+  return {
+    el,
+    text,
+    grass: text.textContent!,
+    left: Number(left),
+    right: Number(right),
+  };
+});
+type Rule = (typeof rules)[number];
+
+// width of one character in pixels
+const ch = () => hare.getBoundingClientRect().width / WIDTH;
+
+// last column he fits on, which is before r.left if there's no room
+const last = (r: Rule) => Math.round(r.el.clientWidth / ch()) - r.right - WIDTH;
+const clamp = (r: Rule, c: number) => Math.max(r.left, Math.min(last(r), c));
+
+// far enough on screen to see him come out of the ground
+function visible(r: Rule) {
+  const { top, bottom } = r.el.getBoundingClientRect();
+  return top > 64 && bottom < innerHeight - 64;
+}
+
+let rule = rules[0];
+let col = 0;
+let pose: keyof typeof POSES = "sit";
+let facing = 1;
+let depth = 0; // rows underground, up to 4
+let heart = false;
+let petted = false;
+const tracks: { rule: Rule; col: number }[] = [];
+
+const mouse = { x: innerWidth * 0.6, y: innerHeight * 0.5 };
+
+function nearestRule() {
+  const distance = (r: Rule) =>
+    Math.abs(r.el.getBoundingClientRect().bottom - mouse.y);
+  return (
+    rules
+      .filter((r) => last(r) >= r.left && visible(r))
+      .sort((a, b) => distance(a) - distance(b))[0] ?? rule
+  );
+}
+
+function mouseCol(r: Rule) {
+  const x = mouse.x - r.el.getBoundingClientRect().left;
+  return clamp(r, Math.round(x / ch() - WIDTH / 2));
+}
+
+// each trick is a generator, where every yield is one frame
+
+function* hop() {
+  for (const p of ["up", "up", "down", "down"] as const) {
+    const gap = mouseCol(rule) - col;
+    if (gap === 0) break;
+    facing = Math.sign(gap);
+    pose = p;
+    col += facing * Math.min(Math.abs(gap), Math.abs(gap) > 24 ? 4 : 2);
+    yield;
+  }
+  tracks.push({ rule, col: col + 3 }, { rule, col: col + 6 });
+  pose = "sit";
+}
+
+function* burrow() {
+  yield* wait(3); // give you a chance to change your mind
+  if (nearestRule() === rule) return;
+  for (; depth < 4; depth++) yield;
+  yield* emerge();
+}
+
+function* emerge() {
+  rule = nearestRule();
+  col = mouseCol(rule);
+  depth = 4;
+  yield* wait(6);
+  for (; depth > 0; depth--) yield;
+}
+
+function* flickEar() {
+  pose = "ear";
+  yield* wait(2);
+  pose = "sit";
+}
+
+function* thank() {
+  petted = false;
+  heart = true;
+  pose = "wink";
+  yield* wait(5);
+  pose = "sit";
+  yield* wait(7);
+  heart = false;
+}
+
+function* wait(frames: number) {
+  while (frames--) yield;
+}
+
+function next() {
+  if (petted) return thank();
+  if (nearestRule() !== rule) return burrow();
+  if (Math.abs(mouseCol(rule) - col) > 3) return hop();
+  if (Math.random() < 0.02) return flickEar();
+  return wait(1);
+}
+
+function paint() {
+  const art = facing > 0 ? POSES[pose] : POSES[pose].map(flip);
+  const sky: string[] = Array(SKY).fill("");
+  const grounds = new Map(rules.map((r) => [r, [...r.grass]]));
+
+  for (const t of tracks) grounds.get(t.rule)![t.col] = ".";
+
+  const ground = grounds.get(rule)!;
+  if (depth > 0) ground.splice(col, WIDTH, ..."(         )");
+
+  art.forEach((row, i) => {
+    const above = art.length - 1 - i - depth;
+    if (above > 0) sky[SKY - above] = row;
+    if (above === 0)
+      [...row].forEach((c, j) => {
+        if (c !== " ") ground[col + j] = c;
+      });
+  });
+
+  if (heart) sky[0] = facing > 0 ? "       <3" : " <3";
+
+  for (const [r, chars] of grounds) r.text.textContent = chars.join("");
+  // remove empty rows so they don't block clicks
+  hare.textContent = sky.join("\n").replace(/^\n+/, "");
+  hare.style.setProperty("--col", String(col));
+  if (hare.parentElement !== rule.el) rule.el.append(hare);
+}
+
+// runs every frame since pagehide can fire after the next page's pageshow
+function save() {
+  const inHeader = rule === rules[0] && depth === 0;
+  sessionStorage.hare = JSON.stringify({ inHeader, col, facing, mouse });
+}
+
+// stay put between pages if he was in the header
+function arrive() {
+  const saved = JSON.parse(sessionStorage.hare ?? "{}");
+  Object.assign(mouse, saved.mouse);
+  heart = false;
+  if (!saved.inHeader || !visible(rules[0])) return emerge();
+
+  rule = rules[0];
+  col = clamp(rule, saved.col);
+  facing = saved.facing;
+  depth = 0;
+  pose = "sit";
+  return wait(1);
+}
+
+hare.hidden = false;
+rule.el.append(hare);
+
+let trick: Generator<void> = arrive();
+// restored from the back/forward cache
+addEventListener("pageshow", (e) => {
+  if (e.persisted) trick = arrive();
+});
+
+const follow = (e: PointerEvent) => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+};
+addEventListener("pointermove", follow);
+addEventListener("pointerdown", follow);
+addEventListener("resize", () => {
+  col = clamp(rule, col);
+  paint();
+});
+hare.addEventListener("click", () => {
+  petted = true;
+});
+
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  for (const _ of trick); // skip to the last frame
+} else {
+  let frame = 0;
+
+  setInterval(() => {
+    if (trick.next().done) {
+      trick = next();
+      trick.next();
+    }
+    if (++frame % 10 === 0 || tracks.length > 16) tracks.shift();
+    paint();
+    save();
+  }, 100);
+}
+paint();
+</script>

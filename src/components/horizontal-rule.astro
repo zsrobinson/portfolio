@@ -1,13 +1,41 @@
-<p aria-hidden class="hr">
-  --------------------------------------------------------------------------------
+---
+export type Props = {
+  // number of characters on each end to keep the hare and grass away from
+  left?: number;
+  right?: number;
+  grass?: string;
+};
+
+const TUFTS = ["wW", ",,", "v", ",w,", '"', "\\|/", ",."];
+
+const { left = 0, right = 0, grass = grow(76 - left - right) } = Astro.props;
+const line = "-".repeat(left) + grass + "-".repeat(right);
+
+function grow(length: number) {
+  let grass = "";
+  while (grass.length < length) {
+    const tuft = TUFTS[Math.floor(Math.random() * TUFTS.length)];
+    grass += Math.random() < 0.05 ? tuft : "-";
+  }
+  return grass.slice(0, length);
+}
+---
+
+<p aria-hidden="true" class="hr" data-left={left} data-right={right}>
+  <span>{line}</span>
 </p>
 
 <style>
 p {
+  position: relative;
   height: 1rem;
-  /* overflow-wrap: break-word; */
-  overflow: hidden;
-  /* color: var(--tx-3); */
-  width: 100%;
+  line-height: 1rem;
+  margin: 5rem 0 1.5rem;
+  overflow-x: clip;
+}
+
+span {
+  display: block;
+  white-space: pre;
 }
 </style>

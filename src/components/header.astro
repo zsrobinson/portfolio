@@ -17,7 +17,8 @@ import HorizontalRule from "./horizontal-rule.astro";
   </nav>
 </header>
 
-<HorizontalRule />
+<!-- fixed grass so it looks the same on every page -->
+<HorizontalRule left={42} right={8} grass="----,,-------v------,w,---" />
 
 <style>
 div {
@@ -35,11 +36,17 @@ nav > * {
 }
 
 header + :global(.hr) {
-  margin-bottom: 2rem;
+  margin: 0 0 2rem;
 }
 a:has(pre) {
   text-decoration: none;
   color: unset;
+}
+@media (max-width: 550px) {
+  pre {
+    /* two characters per column */
+    font-size: 0.5rem;
+  }
 }
 header {
   line-height: 1;

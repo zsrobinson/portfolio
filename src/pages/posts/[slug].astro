@@ -47,7 +47,7 @@ const posts = (await getCollection("posts"))
         <time title={data.updatedDate.toISOString()}>
           · Updated {data.updatedDate.toISOString().split("T")[0]}
         </time>
-      )}
+      )}{" "}
 
       · By Zachary Robinson · {mins} minute read<br>
 

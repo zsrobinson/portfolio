@@ -1,0 +1,5 @@
+<!-- goes at the end of each list, since they don't load at the same time -->
+<script is:inline>
+document.querySelector("#comment-count").textContent =
+  `(${document.querySelectorAll(".comment > summary > a").length})`;
+</script>

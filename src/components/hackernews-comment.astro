@@ -1,0 +1,46 @@
+---
+import Comment from "./comment.astro";
+
+export type Props = {
+  id: number;
+  author: string | null;
+  text: string | null;
+  created_at: string;
+  children: Omit<Props, "closed">[];
+  closed: boolean;
+};
+const { id, author, text, created_at, children, closed } = Astro.props;
+---
+
+<Comment
+  name={author ?? ""}
+  source="hackernews"
+  profile={`https://news.ycombinator.com/user?id=${author}`}
+  date={new Date(created_at)}
+>
+  {!closed && (
+    <a
+      slot="actions"
+      class="button"
+      href={`https://news.ycombinator.com/item?id=${id}`}
+      target="_blank"
+    >
+      reply
+    </a>
+  )}
+  <div class="comment-content" set:html={text} />
+  {children.map((child) => <Astro.self {...child} closed={closed} />)}
+</Comment>
+
+<script>
+const comments =
+  document.querySelectorAll<HTMLAnchorElement>(".comment-content a");
+for (const comment of comments) {
+  comment.target = "_blank";
+  comment.onclick = () => {
+    return window.confirm(
+      "This link was provided by a user on HackerNews and not by the author of this site. Would you like to continue?",
+    );
+  };
+}
+</script>

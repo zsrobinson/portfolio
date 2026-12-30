@@ -3,19 +3,20 @@
 <style>
 .hare {
   position: absolute;
-  bottom: 100%;
+  bottom: 0;
   left: calc(var(--col) * 1ch);
   width: 11ch;
   margin: 0;
   line-height: 1rem;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 }
 </style>
 
 <script>
 const WIDTH = 11;
-const SKY = 4;
+const HOLE = "(         )";
 
 const draw = (art: string) =>
   art
@@ -23,7 +24,7 @@ const draw = (art: string) =>
     .slice(1, -1)
     .map((row) => row.padEnd(WIDTH));
 
-// bottom row of each drawing replaces part of the horizontal rule
+// the bottom row of each drawing is level with the grass
 const POSES = {
   sit: draw(String.raw`
      (\
@@ -84,6 +85,11 @@ const rules = [...document.querySelectorAll<HTMLElement>(".hr")].map((el) => {
 });
 type Rule = (typeof rules)[number];
 
+// stays on screen while writing, so he can always fall back to it
+const pinned = rules.find(
+  (r) => getComputedStyle(r.el.parentElement!).position === "sticky",
+);
+
 // width of one character in pixels
 const ch = () => hare.getBoundingClientRect().width / WIDTH;
 
@@ -94,7 +100,8 @@ const clamp = (r: Rule, c: number) => Math.max(r.left, Math.min(last(r), c));
 // far enough on screen to see him come out of the ground
 function visible(r: Rule) {
   const { top, bottom } = r.el.getBoundingClientRect();
-  return top > 64 && bottom < innerHeight - 64;
+  const atEnd = scrollY + innerHeight >= document.body.scrollHeight - 1;
+  return top > 64 && bottom < innerHeight - (atEnd ? 0 : 64);
 }
 
 let rule = rules[0];
@@ -114,7 +121,9 @@ function nearestRule() {
   return (
     rules
       .filter((r) => last(r) >= r.left && visible(r))
-      .sort((a, b) => distance(a) - distance(b))[0] ?? rule
+      .sort((a, b) => distance(a) - distance(b))[0] ??
+    pinned ??
+    rule
   );
 }
 
@@ -139,7 +148,7 @@ function* hop() {
 }
 
 function* burrow() {
-  yield* wait(3); // give you a chance to change your mind
+  yield* wait(2); // give you a chance to change your mind
   if (nearestRule() === rule) return;
   for (; depth < 4; depth++) yield;
   yield* emerge();
@@ -149,7 +158,7 @@ function* emerge() {
   rule = nearestRule();
   col = mouseCol(rule);
   depth = 4;
-  yield* wait(6);
+  yield* wait(4);
   for (; depth > 0; depth--) yield;
 }
 
@@ -181,30 +190,42 @@ function next() {
   return wait(1);
 }
 
+// where a row starts and ends, without the spaces around it
+const ends = (row: string) => [row.search(/\S/), row.trimEnd().length];
+
 function paint() {
+  const fits = last(rule) >= rule.left;
   const art = facing > 0 ? POSES[pose] : POSES[pose].map(flip);
-  const sky: string[] = Array(SKY).fill("");
-  const grounds = new Map(rules.map((r) => [r, [...r.grass]]));
+  // the last row is level with the grass, so the rest of him is underground
+  const rows = fits ? art.slice(0, art.length - depth) : [];
+  if (fits && depth > 0) {
+    const row = rows.pop() ?? "";
+    rows.push([...HOLE].map((c, i) => row[i]?.trim() || c).join(""));
+  }
+  if (heart) rows.unshift(facing > 0 ? "       <3" : " <3");
 
-  for (const t of tracks) grounds.get(t.rule)![t.col] = ".";
-
-  const ground = grounds.get(rule)!;
-  if (depth > 0) ground.splice(col, WIDTH, ..."(         )");
-
-  art.forEach((row, i) => {
-    const above = art.length - 1 - i - depth;
-    if (above > 0) sky[SKY - above] = row;
-    if (above === 0)
-      [...row].forEach((c, j) => {
-        if (c !== " ") ground[col + j] = c;
-      });
-  });
-
-  if (heart) sky[0] = facing > 0 ? "       <3" : " <3";
-
-  for (const [r, chars] of grounds) r.text.textContent = chars.join("");
   // remove empty rows so they don't block clicks
-  hare.textContent = sky.join("\n").replace(/^\n+/, "");
+  const drawn = rows.filter((row) => row.trim());
+  hare.textContent = drawn.join("\n");
+  // cover up anything behind him, but only where he's drawn
+  hare.style.background = drawn
+    .map((row, i) => {
+      const [start, end] = ends(row);
+      return `linear-gradient(Canvas, Canvas) ${start}ch ${i}rem / ${end - start}ch 1rem no-repeat`;
+    })
+    .join();
+
+  for (const r of rules) {
+    const chars = [...r.grass];
+    for (const t of tracks) if (t.rule === r) chars[t.col] = ".";
+    // tall grass would still poke out from behind him
+    if (fits && r === rule) {
+      const [start, end] = ends(rows[rows.length - 1]);
+      chars.fill(" ", col + start, col + end);
+    }
+    r.text.textContent = chars.join("");
+  }
+
   hare.style.setProperty("--col", String(col));
   if (hare.parentElement !== rule.el) rule.el.append(hare);
 }
@@ -234,6 +255,7 @@ hare.hidden = false;
 rule.el.append(hare);
 
 let trick: Generator<void> = arrive();
+trick.next();
 // restored from the back/forward cache
 addEventListener("pageshow", (e) => {
   if (e.persisted) trick = arrive();
@@ -252,6 +274,16 @@ addEventListener("resize", () => {
 hare.addEventListener("click", () => {
   petted = true;
 });
+
+// hold him for five seconds to get to the drafts
+let held: ReturnType<typeof setTimeout>;
+hare.addEventListener("pointerdown", () => {
+  held = setTimeout(() => {
+    location.href = "/admin";
+  }, 5000);
+});
+addEventListener("pointerup", () => clearTimeout(held));
+addEventListener("pointercancel", () => clearTimeout(held));
 
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
   for (const _ of trick); // skip to the last frame

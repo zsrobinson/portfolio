@@ -1,57 +1,89 @@
 ---
 import HorizontalRule from "./horizontal-rule.astro";
+
+export type Props = { isAdmin?: boolean };
+const { isAdmin } = Astro.props;
 ---
 
 <header>
-  <a href="/">
-    <pre>                _    _                   
-  _______ _ ___| |__(_)_ _  ___ ___ _ _  
- |_ (_-&lt; `_/ _ \  _ \ | ` \(_-&lt;/ _ \ ` \ 
- /__/__/_| \___/_,__/_|_||_/__/\___/_||_|</pre></a
-  >
+  <a href="/" aria-label="zsrobinson">
+    <pre>                _    _
+  __ ____ _ ___| |__(_)_ _  ___ ___ _ _
+ |_ (_-&lt; `_/ _ \  _ \ | ` \(_-&lt;/ _ \ ` \
+ /__/__/_| \___/____/_|_||_/__/\___/_||_|</pre>
+    <pre class="small">           _  _
+ __ __ _ _| |(_)_ _  __ _ _ _
+|_ (_&lt;`_/.\ .\ | ` \(_&lt;/.\ ` \
+/__/_/_|\_/__/_|_|_|/_/\_/_|_|</pre>
+  </a>
 
-  <nav>
-    <a href="/posts">posts</a>
-    <a href="/index.xml" target="_blank">rss</a>
-    <a href="/search">search</a>
-  </nav>
+  {isAdmin ? (
+    <nav>
+      <a href="/admin">drafts</a>
+      <a href="/admin#comments">comments</a>
+      <a href="/">blog</a>
+    </nav>
+  ) : (
+    <nav>
+      <a href="/posts">posts</a>
+      <a href="/index.xml" target="_blank">
+        rss
+      </a>
+      <a href="/search">search</a>
+    </nav>
+  )}
 </header>
 
 <!-- fixed grass so it looks the same on every page -->
 <HorizontalRule left={42} right={8} grass="----,,-------v------,w,---" />
 
 <style>
-div {
-  margin: 0;
-  text-align: right;
-  padding-right: 1ch;
+header {
+  line-height: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
 }
 pre {
   margin: 0;
+}
+a:has(pre) {
+  text-decoration: none;
+  color: unset;
 }
 nav > * {
   display: block;
   margin-right: 1ch;
   text-align: right;
 }
+.small {
+  display: none;
+}
 
 header + :global(.hr) {
   margin: 0 0 2rem;
 }
-a:has(pre) {
-  text-decoration: none;
-  color: unset;
-}
+
 @media (max-width: 550px) {
-  pre {
-    /* two characters per column */
-    font-size: 0.5rem;
+  header {
+    /* an even width, like everything inside, so it's centered on the grid */
+    width: round(down, 100%, 2ch);
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
   }
-}
-header {
-  line-height: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
+  pre:not(.small) {
+    display: none;
+  }
+  .small {
+    display: block;
+  }
+  nav {
+    display: flex;
+    gap: 2ch;
+  }
+  nav > * {
+    margin: 0;
+  }
 }
 </style>

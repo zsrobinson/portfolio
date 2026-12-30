@@ -1,0 +1,113 @@
+---
+import { getCollection } from "astro:content";
+import { getSortedTags } from "~/lib/utils";
+
+export type Props = { value?: string };
+const { value } = Astro.props;
+
+const posts = await getCollection("posts");
+const existing = getSortedTags(posts).map(([tag]) => tag);
+---
+
+<span class="tags" data-existing={JSON.stringify(existing)}>
+  <textarea
+    name="tags"
+    aria-label="Tags"
+    placeholder="Tags, separated by commas"
+    rows="1"
+  >{value}</textarea>
+  <span aria-hidden="true"></span>
+</span>
+
+<style>
+/* the text in the box is invisible, with a nicer version of it on top */
+.tags {
+  display: grid;
+}
+.tags > * {
+  grid-area: 1 / 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea {
+  field-sizing: content;
+  resize: none;
+  caret-color: CanvasText;
+}
+textarea:not(:placeholder-shown) {
+  padding-left: 1ch; /* leaves room for the first # */
+  color: transparent;
+}
+.tags > span {
+  pointer-events: none;
+}
+.tags :global(.tag) {
+  white-space: nowrap;
+  color: LinkText;
+  text-decoration: underline;
+}
+.tags :global(.tag.existing) {
+  color: VisitedText;
+}
+</style>
+
+<script>
+import { slugify } from "~/lib/utils";
+
+const container = document.querySelector<HTMLElement>(".tags")!;
+const [input, overlay] = container.children as unknown as [
+  HTMLTextAreaElement,
+  HTMLElement,
+];
+const existing = new Map<string, string>(
+  JSON.parse(container.dataset.existing!).map((tag: string) => [
+    slugify(tag),
+    tag,
+  ]),
+);
+
+// tags are typed as "One, Two Words" but look like "#one #two-words". these are
+// the same length, so the cursor lines up as long as there's always one space
+// after a comma, and spaces inside of a tag don't wrap
+function tidy(text: string, deleting: boolean) {
+  return text
+    .replace(/(^|\s)#/g, "$1,")
+    .replace(deleting ? /,(?! )/g : /\s*[,\n][\s,]*/g, deleting ? "" : ", ")
+    .replace(/^[\s,]+/, "")
+    .replace(/(?<!,) /g, "\u00a0");
+}
+
+function show(event?: Event) {
+  const deleting = (event as InputEvent)?.inputType?.startsWith("delete");
+  const { value, selectionStart } = input;
+  const tidied = tidy(value, deleting);
+  if (tidied !== value) {
+    const cursor = tidy(value.slice(0, selectionStart), deleting).length;
+    input.value = tidied;
+    input.setSelectionRange(cursor, cursor);
+  }
+
+  const names = tidied ? tidied.split(", ") : [];
+  overlay.replaceChildren(
+    ...names.flatMap((name, i) => {
+      const tag = document.createElement("span");
+      tag.className = existing.has(slugify(name)) ? "tag existing" : "tag";
+      tag.textContent = `#${name.toLowerCase().replace(/\s/g, "-")}`;
+      return i > 0 ? [" ", tag] : [tag];
+    }),
+  );
+}
+
+input.addEventListener("input", show);
+// remove empty tags, and use the same capitalization as on other posts
+input.addEventListener("blur", () => {
+  const names = input.value
+    .split(",")
+    .map((tag) => existing.get(slugify(tag)) ?? tag.trim());
+  const cleaned = tidy(names.filter(Boolean).join(", "), false);
+  if (cleaned === input.value) return;
+  input.value = cleaned;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+});
+show();
+</script>

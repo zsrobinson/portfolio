@@ -1,0 +1,58 @@
+---
+type Props = { post: string };
+const { post } = Astro.props;
+
+import CommentCount from "./comment-count.astro";
+import HackerNewsComment, {
+  type Props as Comment,
+} from "./hackernews-comment.astro";
+
+const API = "https://hn.algolia.com/api/v1";
+const DAY = 1000 * 60 * 60 * 24;
+
+type Story = {
+  objectID: string;
+  url?: string;
+  created_at: string;
+  num_comments: number;
+};
+
+// find where i posted this, if i have
+const search = `${API}/search?tags=story,author_zsrobinson&hitsPerPage=1000`;
+const { hits } = await fetch(search).then((res) =>
+  res.json<{ hits: Story[] }>(),
+);
+const story = hits.find(({ url }) =>
+  url?.replace(/\/$/, "").endsWith(`zsrobinson.com/posts/${post}`),
+);
+if (!story) return;
+
+// hackernews doesn't allow new comments after two weeks
+const closed = Date.now() - Date.parse(story.created_at) > 14 * DAY;
+const count = story.num_comments;
+if (closed && count === 0) return;
+
+const { children } = await fetch(`${API}/items/${story.objectID}`).then((res) =>
+  res.json<{ children: Comment["children"] }>(),
+);
+---
+
+<p>
+  {count} comment{count === 1 ? "" : "s"}{" "}
+  {closed ? "were" : "have been"} left on HackerNews.{" "}
+  <a
+    href={`https://news.ycombinator.com/item?id=${story.objectID}`}
+    target="_blank"
+  >
+    {closed ? "View" : "Join"} the discussion.
+  </a>
+</p>
+
+{children.map((child) => <HackerNewsComment {...child} closed={closed} />)}
+<CommentCount />
+
+<style>
+p {
+  margin-top: 3rem;
+}
+</style>

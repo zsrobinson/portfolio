@@ -9,12 +9,12 @@ export type Props = {
   title: string;
   description?: string;
   keywords?: string[];
-  parent?: string;
   noIndex?: boolean;
 };
 
-const { title, description, keywords, parent, noIndex = false } = Astro.props;
+const { title, description, keywords, noIndex = false } = Astro.props;
 
+const isAdmin = Astro.url.pathname.startsWith("/admin");
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
 // prettier-ignore
@@ -61,32 +61,8 @@ const trimmedDescription =
     <meta property="twitter:title" content={title}>
     <meta property="twitter:description" content={trimmedDescription}>
 
-    <!-- light/dark mode script -->
-    <script is:inline>
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-
-    // set theme before react loads to avoid flash of incorrect theme
-    const theme = localStorage.getItem("theme");
-
-    if (theme === "dark" || (!theme && media.matches)) {
-      document.documentElement.classList.add("dark");
-    }
-
-    // update class when user changes system theme
-    media.addEventListener("change", (e) => {
-      // if user has already set a theme, don't change it
-      if (localStorage.getItem("theme") !== null) return;
-
-      if (e.matches) {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
-      }
-    });
-    </script>
-
     <!-- umami analytics -->
-    {process.env.NODE_ENV !== "development" && (
+    {process.env.NODE_ENV !== "development" && !isAdmin && (
       <script
         async
         src="https://cloud.umami.is/script.js"
@@ -95,14 +71,31 @@ const trimmedDescription =
     )}
   </head>
 
-  <body>
-    <Header parent={parent} />
+  <body class:list={{ admin: isAdmin }}>
+    <Header isAdmin={isAdmin} />
 
     <main>
       <slot />
     </main>
 
-    <Footer />
+    <slot name="footer"><Footer /></slot>
     <Hare />
   </body>
 </html>
+
+<style>
+/* keeps the footer at the bottom of the window on short pages */
+.admin {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.admin > main {
+  flex: 1;
+}
+/* margins don't collapse here */
+.admin > :global(.hr) {
+  margin-bottom: 0;
+}
+</style>

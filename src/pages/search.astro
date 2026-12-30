@@ -27,16 +27,17 @@ const results = q ? fuse.search(q) : [];
   <br>
 
   <form>
+    <span class="dim">&gt;</span>
     <input
       name="q"
       aria-label="Search"
-      placeholder="Search"
+      placeholder="A title, tag, or phrase"
       value={q}
       // biome-ignore lint/a11y/noAutofocus: search page
       autofocus={!q}
     >
 
-    <button type="submit">Submit</button>
+    <button type="submit">go</button>
   </form>
   <br>
 
@@ -49,16 +50,12 @@ form {
   display: flex;
   gap: 1ch;
 }
-input,
-button {
-  box-sizing: border-box;
-  height: 2rem;
-  margin: 0;
-  border: 1px solid;
-  padding: 0 calc(1ch - 1px);
-  font: inherit;
-}
 input {
-  width: 24ch;
+  flex: 1;
+  min-width: 0;
+  max-width: 38ch;
+}
+form:focus-within > .dim {
+  opacity: 1;
 }
 </style>

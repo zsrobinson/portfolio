@@ -1,0 +1,102 @@
+---
+import Bubble from "./bubble.astro";
+
+export type Props = { post: string; parent?: string; user: string | null };
+const { post, parent, user } = Astro.props;
+const action = parent ? "reply" : "comment";
+---
+
+<form method="post" action="/api/comments" hidden={!!parent}>
+  <input type="hidden" name="post" value={post}>
+  {parent && <input type="hidden" name="parent" value={parent} />}
+  <Bubble tail={user ? `[${action}] as `.length : undefined}>
+    <textarea
+      name="text"
+      aria-label={action}
+      placeholder={`Write a ${action}`}
+      maxlength="5000"
+      required
+    ></textarea>
+  </Bubble>
+
+  {user ? (
+    <>
+      <button type="submit">{action}</button> as {user}{" "}
+      {!parent && (
+        <button type="submit" formaction="/api/github" formnovalidate>
+          sign out
+        </button>
+      )}
+    </>
+  ) : (
+    <>
+      <a href={`/api/github?post=${post}`}>Sign in with GitHub</a> to {action}.{" "}
+      <span class="saved dim">Your draft will be saved.</span>
+    </>
+  )}
+</form>
+
+<style>
+form {
+  margin: 1rem 0;
+}
+form:not(:has([name="parent"])) {
+  margin-bottom: 3rem;
+}
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 4.5rem;
+  field-sizing: content;
+  resize: none;
+}
+form:has(:placeholder-shown) .saved {
+  display: none;
+}
+</style>
+
+<script>
+// keep comments around until they're sent
+for (const form of document.querySelectorAll<HTMLFormElement>(
+  "form[action='/api/comments']:has(textarea)",
+)) {
+  const { post, parent, text } = form.elements as unknown as Record<
+    string,
+    HTMLInputElement
+  >;
+  const key = `comment:${post.value}:${parent?.value ?? ""}`;
+  text.value ||= localStorage[key] ?? "";
+  text.oninput = () => {
+    localStorage[key] = text.value;
+  };
+
+  // replies are hidden until you ask for them, or if you've already started one
+  if (parent) {
+    form.hidden = !text.value;
+    const button = form
+      .closest("details")!
+      .querySelector<HTMLElement>(".reply")!;
+    button.onclick = () => {
+      form.hidden = !form.hidden;
+      text.focus();
+    };
+  }
+
+  form.onsubmit = async (event) => {
+    if (event.submitter?.hasAttribute("formaction")) return; // signing out
+    event.preventDefault();
+    form.inert = true;
+    const body = new FormData(form);
+    const res = await fetch(form.action, { method: "POST", body }).catch(
+      () => null,
+    );
+    if (res?.ok) {
+      localStorage.removeItem(key);
+      form.reset();
+      return location.reload();
+    }
+    form.inert = false;
+    alert((await res?.text()) ?? "Lost connection");
+  };
+}
+</script>

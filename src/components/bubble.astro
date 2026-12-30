@@ -1,0 +1,43 @@
+---
+// column that the tail is in, if there is one
+export type Props = { tail?: number };
+const { tail } = Astro.props;
+
+const line = "_".repeat(76);
+const bottom = tail ? `\\${"_".repeat(tail - 1)}  ` : "\\";
+---
+
+<div>
+  <pre aria-hidden="true">&nbsp;<span>{line}</span>&nbsp;</pre>
+  <pre aria-hidden="true">/<span></span>\</pre>
+  <div class="inside"><slot /></div>
+  <pre aria-hidden="true">{bottom}<span>{line}</span>/</pre>
+  <pre aria-hidden="true">{tail && `${" ".repeat(tail)}\\/`}</pre>
+</div>
+
+<style>
+div {
+  --dim: color-mix(in srgb, currentColor 50%, transparent);
+}
+div:focus-within {
+  --dim: currentColor;
+}
+pre {
+  display: flex;
+  height: 1rem;
+  margin: 0;
+  line-height: 1rem;
+  color: var(--dim);
+}
+span {
+  flex: 1;
+  overflow: hidden;
+}
+/* in the middle of a character, like a | would be */
+.inside {
+  margin: 0 calc(0.5ch - 0.5px);
+  border: solid var(--dim);
+  border-width: 0 1px;
+  padding: 0 calc(1.5ch - 0.5px);
+}
+</style>

@@ -27,16 +27,11 @@ const { tag, posts } = Astro.props as {
 };
 ---
 
-<Root title={`${tag} · Zachary Robinson`} parent="Tags" noIndex>
-  <h1>{tag}</h1>
-  <span>({posts.length})</span>
+<Root title={`${tag} · Zachary Robinson`} noIndex>
+  <div class="heading">
+    <h1>Tag: {tag}</h1>
+    <span class="dim">({posts.length})</span>
+  </div>
   <PostList posts={posts} />
   <p>View all tags <a href="/tags">here</a>.</p>
 </Root>
-
-<style>
-  h1 {
-    display: inline;
-    margin-right: 1ch;
-  }
-</style>

@@ -1,8 +1,9 @@
 ---
-import type { CollectionEntry } from "astro:content";
-
-export type Props = { posts: CollectionEntry<"posts">[] };
-const { posts } = Astro.props;
+export type Props = {
+  posts: { id: string; body?: string; data: { title: string; date: Date } }[];
+  base?: string;
+};
+const { posts, base = "/posts" } = Astro.props;
 
 const descriptions = posts.map((post) => {
   if (!post.body) return "";
@@ -10,7 +11,7 @@ const descriptions = posts.map((post) => {
   if (lines.at(0)?.trim().startsWith(">")) lines.shift();
   return lines
     .join("\n\n")
-    .replace(/(?:__|[*#])|\[(.*?)\]\(.*?\)/gm, "$1")
+    .replace(/(?:__|[*#])|!?\[(.*?)\]\(.*?\)/gm, "$1")
     .split(" ")
     .slice(0, 100)
     .join(" ");
@@ -23,7 +24,8 @@ const descriptions = posts.map((post) => {
       <time datetime={post.data.date.toISOString()}>
         {post.data.date.toISOString().split("T")[0]}
       </time>{" "}
-      <span>|</span> <a href={`/posts/${post.id}`}>{post.data.title}</a>
+      <span class="dim">|</span>{" "}
+      <a href={`${base}/${post.id}`}>{post.data.title}</a>
       <blockquote>{descriptions[i]}</blockquote>
     </li>
   ))}

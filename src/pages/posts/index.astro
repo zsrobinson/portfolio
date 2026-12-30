@@ -7,15 +7,10 @@ const posts = await getCollection("posts");
 posts.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 ---
 
-<Root title="Posts · Zachary Robinson" parent="Posts" noIndex>
-  <h1>Posts</h1>
-  <span>({posts.length})</span>
+<Root title="Posts · Zachary Robinson" noIndex>
+  <div class="heading">
+    <h1>Posts</h1>
+    <span class="dim">({posts.length})</span>
+  </div>
   <PostList posts={posts} />
 </Root>
-
-<style>
-h1 {
-  display: inline;
-  margin-right: 1ch;
-}
-</style>

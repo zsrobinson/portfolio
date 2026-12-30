@@ -1,0 +1,79 @@
+---
+import type { Comment as CommentType } from "~/lib/comments";
+import Comment from "./comment.astro";
+import CommentForm from "./comment-form.astro";
+
+export type Props = {
+  comments: CommentType[];
+  parent: string | null;
+  post: string;
+  user: string | null;
+  // only on the dashboard, where anyone can be deleted or blocked
+  blocked?: string[];
+};
+const { comments, parent, post, user, blocked } = Astro.props;
+const replies = comments.filter((comment) => comment.parent === parent);
+---
+
+{replies.map(({ id, name, date, text }) => (
+  <Comment
+    name={name}
+    source="github"
+    profile={`https://github.com/${name}`}
+    date={new Date(date)}
+  >
+    {name && (
+      <form
+        slot="actions"
+        method="post"
+        action={blocked ? "/admin/api/comments" : "/api/comments"}
+      >
+        <input type="hidden" name="post" value={post} />
+        {blocked?.includes(name) && (
+          <button type="submit" name="unblock" value={name}>
+            unblock
+          </button>
+        )}
+        {blocked && !blocked.includes(name) && (
+          <button
+            type="submit"
+            name="block"
+            value={name}
+            onclick={`return confirm('Block ${name} from commenting?')`}
+          >
+            block
+          </button>
+        )}
+        {(blocked || user === name) && (
+          <button
+            type="submit"
+            name="delete"
+            value={id}
+            onclick="return confirm('Delete this comment?')"
+          >
+            delete
+          </button>
+        )}
+        <button type="button" class="reply">
+          reply
+        </button>
+      </form>
+    )}
+
+    {text && <p>{text}</p>}
+    {name && <CommentForm post={post} parent={id} user={user} />}
+
+    <Astro.self {...Astro.props} parent={id} />
+  </Comment>
+))}
+
+<style>
+p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+form {
+  display: flex;
+  gap: 1ch;
+}
+</style>

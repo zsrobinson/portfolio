@@ -1,35 +1,18 @@
 ---
-type Props = { id: number };
-const { id } = Astro.props;
-export const API = "https://hacker-news.firebaseio.com/v0";
+import { getUser } from "~/lib/auth";
+import { getComments } from "~/lib/comments";
+import CommentCount from "./comment-count.astro";
+import CommentForm from "./comment-form.astro";
+import CommentThread from "./comment-thread.astro";
 
-import { z } from "astro/zod";
-import Comment from "./comment.astro";
+export type Props = { post: string };
+const { post } = Astro.props;
 
-const res = await fetch(`${API}/item/${id}.json`);
-const json: unknown = await res.json();
-
-const schema = z.object({
-  type: z.literal("story"),
-  url: z.string().url(),
-  title: z.string(),
-  time: z.number().transform((num) => new Date(num * 1000)),
-  score: z.number(),
-  kids: z.number().array().optional(),
-  id: z.number(),
-  descendants: z.number(),
-  by: z.string(),
-});
-
-const data = schema.parse(json);
+const user = await getUser(Astro.cookies);
+const comments = await getComments(post);
 ---
 
-<p>
-  {data.descendants} comment{data.descendants === 1 ? " has" : "s have"} been
-  left on HackerNews.{" "}
-  <a href={`https://news.ycombinator.com/item?id=${id}`}>
-    Join the discussion.
-  </a>
-</p>
+<CommentForm post={post} user={user} />
 
-{data.kids?.map((kid) => <Comment id={kid} />)}
+<CommentThread comments={comments} parent={null} post={post} user={user} />
+<CommentCount />

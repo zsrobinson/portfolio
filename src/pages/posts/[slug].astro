@@ -2,8 +2,10 @@
 import { Image } from "astro:assets";
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import Comments from "~/components/comments.astro";
+import HackerNews from "~/components/hackernews.astro";
 import HorizontalRule from "~/components/horizontal-rule.astro";
 import PostList from "~/components/post-list.astro";
+import ReadingTime from "~/components/reading-time.astro";
 import Socials from "~/components/socials.astro";
 import Root from "~/layouts/root.astro";
 import { slugify } from "~/lib/utils";
@@ -20,9 +22,6 @@ const post = Astro.props as CollectionEntry<"posts">;
 const { data, body, id } = post;
 const { Content } = await render(post);
 
-const words = body?.trim().split(/\s+/).length ?? 0;
-const mins = Math.max(1, Math.round(words / 238));
-
 const posts = (await getCollection("posts"))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .filter((x) => x.id !== id)
@@ -33,7 +32,6 @@ const posts = (await getCollection("posts"))
   title={data.title + " · Zachary Robinson"}
   description={body}
   keywords={data.tags}
-  parent="Posts"
 >
   <article>
     <h1>{data.title}</h1>
@@ -49,7 +47,8 @@ const posts = (await getCollection("posts"))
         </time>
       )}{" "}
 
-      · By Zachary Robinson · {mins} minute read<br>
+      · By Zachary Robinson ·{" "}
+      <ReadingTime body={body} /><br>
 
       {data.tags?.map((t) => (
         <>
@@ -74,10 +73,13 @@ const posts = (await getCollection("posts"))
 
   <Socials />
 
-  <h2 id="comments">Comments</h2>
+  <div class="heading">
+    <h2 id="comments">Comments</h2>
+    <span id="comment-count" class="dim"></span>
+  </div>
 
-  {!data.hackernews && <p>Comments have not been enabled for this post.</p>}
-  {data.hackernews && <Comments id={data.hackernews} server:defer />}
+  <Comments post={id} server:defer />
+  <HackerNews post={id} server:defer />
 
   <h2>Recent Posts</h2>
   <PostList posts={posts} />

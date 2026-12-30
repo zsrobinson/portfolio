@@ -1,52 +1,33 @@
 ---
-type Props = { id: number };
-const { id } = Astro.props;
+import { localDate } from "~/lib/utils";
 
-import { z } from "astro/zod";
-import { API } from "./comments.astro";
-
-// separate api call to get contents of each individual comment; same path
-const res = await fetch(`${API}/item/${id}.json`);
-const json: unknown = await res.json();
-
-const schema = z.object({
-  type: z.literal("comment"),
-  time: z.number().transform((num) => new Date(num * 1000)),
-  text: z.string(),
-  parent: z.number(),
-  kids: z.number().array().optional(),
-  id: z.number(),
-  by: z.string(),
-});
-
-const { success, data } = schema.safeParse(json);
-if (!success) return;
+export type Props = {
+  name: string;
+  source: string;
+  profile: string;
+  date: Date;
+};
+const { name, source, profile, date } = Astro.props;
 ---
 
 <details open class="comment">
   <summary>
-    <span class="close-icon">[-]</span>
-    <span class="open-icon">[+]</span>{" "}
     from{" "}
-    <a href=`https://news.ycombinator.com/user?id=${data.by}` target="_blank"
-      >{data.by}</a
-    >{" "}
-    on {data.time.toISOString().split("T")[0]}:
+    {name ? (
+      <a href={profile} target="_blank" rel="noopener">
+        {name}
+      </a>
+    ) : (
+      "[deleted]"
+    )}{" "}
+    ({source}) on {localDate(date)}:
+    <span class="actions"><slot name="actions" /></span>
   </summary>
 
-  <div class="comment-content" set:html={data.text} />
-  {data.kids?.map((kid) => <Astro.self id={kid} />)}
+  <slot />
 </details>
 
 <style>
-summary {
-  cursor: pointer;
-}
-
-summary::marker {
-  content: "";
-}
-
 details {
   margin: 1rem 0;
 }
@@ -59,29 +40,11 @@ details[open] > summary {
   padding-left: 4ch;
 }
 
-details .close-icon {
-  display: none;
+/* goes at the end of the last line, or on its own if there's no room */
+.actions {
+  float: right;
 }
-details .open-icon {
-  display: inline;
-}
-details[open] > summary > .close-icon {
-  display: inline;
-}
-details[open] > summary > .open-icon {
+details:not([open]) > summary > .actions {
   display: none;
 }
 </style>
-
-<script>
-const comments =
-  document.querySelectorAll<HTMLAnchorElement>(".comment-content a");
-for (const comment of comments) {
-  comment.target = "_blank";
-  comment.onclick = () => {
-    return window.confirm(
-      "This link was provided by a user on HackerNews and not by the author of this site. Would you like to continue?",
-    );
-  };
-}
-</script>

@@ -8,15 +8,23 @@ const currentYear = new Date().getFullYear();
   <HorizontalRule />
 
   <div>
-    <span>(c) {currentYear} Zachary Robinson</span>
-    <span>
-      Made with &lt;3 using{" "}
-      <a href="https://astro.build" target="_blank">Astro</a>
-    </span>
+    <slot>
+      <span>(c) {currentYear} Zachary Robinson</span>
+      <span>
+        Made with &lt;3 using{" "}
+        <a href="https://astro.build" target="_blank">Astro</a>
+      </span>
+    </slot>
   </div>
 </footer>
 
 <style>
+footer {
+  margin-top: 5rem;
+}
+footer > :global(.hr) {
+  margin-top: 0;
+}
 div {
   display: flex;
   flex-wrap: wrap;

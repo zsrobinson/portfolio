@@ -2,14 +2,22 @@
 
 /* define other variables */
 html {
-  --font-mono: "Menlo", monospace;
+  /* menlo is only on apple devices, and dejavu is what it was based on */
+  --font-mono:
+    "Menlo", "DejaVu Sans Mono", "Cascadia Mono", "Consolas", monospace;
   --font-display: "Apple Garamond", "Times New Roman", serif;
 }
 
 html {
-  font-family: "Menlo", monospace;
+  font-family: var(--font-mono);
   font-size: 16px;
   line-height: 1.5;
+}
+
+/* browsers use their own font here, which might be a different width */
+pre,
+code {
+  font-family: var(--font-mono);
 }
 
 body {
@@ -53,6 +61,15 @@ blockquote::before {
   position: absolute;
   top: 0;
   left: 2ch;
+  opacity: 0.5;
+}
+
+/* for punctuation that's only there to look like markdown */
+.dim {
+  opacity: 0.5;
+}
+li::marker {
+  color: color-mix(in srgb, currentColor 50%, transparent);
 }
 
 /* blockquote * {
@@ -73,11 +90,32 @@ h6 {
   text-wrap: balance;
 }
 
+/* puts a count next to a heading, and a link on the right side */
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-top: 2rem;
+}
+.heading > :is(h1, h2) {
+  margin: 0 1ch 0 0;
+}
+.heading > :not(h1, h2) {
+  line-height: 1rem; /* keeps the heading's height on the grid */
+}
+.heading > a {
+  margin-left: auto;
+}
+
 sup {
   font-size: unset;
   vertical-align: unset;
 }
 
+sup::before,
+sup::after {
+  opacity: 0.5;
+}
 sup::before {
   content: "[^";
 }
@@ -92,6 +130,58 @@ p {
 ol,
 ul {
   padding-left: 4ch;
+}
+
+input,
+textarea {
+  box-sizing: border-box;
+  margin: 0;
+  border: none;
+  padding: 0;
+  background: none;
+  outline: none;
+  font: inherit;
+}
+
+/* buttons look like [this], so they're different from links */
+button {
+  margin: 0;
+  border: none;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover {
+  text-decoration: underline;
+}
+:where(button, a.button)::before,
+:where(button, a.button)::after {
+  content: "[";
+  display: inline-block;
+  color: CanvasText;
+  opacity: 0.5;
+}
+:where(button, a.button)::after {
+  content: "]";
+}
+
+/* and things that open have a [+] or [-] */
+summary {
+  display: flow-root;
+  padding-left: 4ch;
+  cursor: pointer;
+}
+summary::before {
+  content: "[+]";
+  display: inline-block;
+  width: 4ch;
+  margin-left: -4ch;
+  opacity: 0.5;
+}
+details[open] > summary::before {
+  content: "[-]";
 }
 
 @media (max-width: 550px) {
@@ -125,6 +215,7 @@ article :not(pre) > code {
 article :not(pre) > code::before,
 article :not(pre) > code::after {
   content: "`";
+  opacity: 0.5;
 }
 
 article pre:has(code) {

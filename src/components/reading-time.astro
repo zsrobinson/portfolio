@@ -1,0 +1,34 @@
+---
+import { readingTime, wordCount } from "~/lib/utils";
+
+export type Props = { body?: string };
+const { body } = Astro.props;
+---
+
+<button type="button" class="reading-time">
+  <span>{readingTime(body)}</span>
+  <span hidden>{wordCount(body)}</span>
+</button>
+
+<style>
+/* more of a secret than a button */
+button::before,
+button::after {
+  content: none;
+}
+</style>
+
+<script>
+const button = document.querySelector<HTMLElement>(".reading-time")!;
+const [time, words] = button.querySelectorAll("span");
+
+function show() {
+  time.hidden = localStorage.words === "true";
+  words.hidden = !time.hidden;
+}
+button.addEventListener("click", () => {
+  localStorage.words = words.hidden;
+  show();
+});
+show();
+</script>

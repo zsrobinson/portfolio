@@ -32,23 +32,17 @@ projects.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
   <HorizontalRule />
 
-  <h2>Latest Posts</h2>
+  <div class="heading">
+    <h2>Latest Posts</h2>
+    <a href="/posts">More posts</a>
+  </div>
   <PostList posts={posts} />
-  <p><a href="/posts">View all posts.</a></p>
 
   <HorizontalRule />
 
-  <h2>Featured Projects</h2>
+  <div class="heading">
+    <h2>Featured Projects</h2>
+    <a href="https://github.com/zsrobinson" target="_blank">More projects</a>
+  </div>
   <ProjectList projects={projects} />
-  <p>
-    <a href="https://github.com/zsrobinson" target="_blank">
-      View all projects.
-    </a>
-  </p>
 </Root>
-
-<style>
-h2 {
-  margin-top: 32px;
-}
-</style>

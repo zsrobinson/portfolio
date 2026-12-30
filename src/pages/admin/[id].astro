@@ -1,0 +1,333 @@
+---
+import Footer from "~/components/footer.astro";
+import ReadingTime from "~/components/reading-time.astro";
+import TagsInput from "~/components/tags-input.astro";
+import Root from "~/layouts/root.astro";
+import { getDraft } from "~/lib/drafts";
+import { localDate } from "~/lib/utils";
+
+export const prerender = false;
+
+const id = Astro.params.id as string;
+const draft = await getDraft(id);
+---
+
+<Root title="Editor · Zachary Robinson" noIndex>
+  <form
+    autocomplete="off"
+    data-id={id}
+    data-etag={draft?.etag}
+    data-trashed={draft?.trashed}
+  >
+    <textarea
+      class="title"
+      name="title"
+      aria-label="Title"
+      placeholder="Untitled"
+      rows="1"
+      autofocus={!draft}
+    >{draft?.title}</textarea>
+
+    <p>
+      {localDate()} · By Zachary Robinson ·{" "}
+      <ReadingTime body={draft?.body} /><br>
+      <TagsInput value={draft?.tags} />
+    </p>
+
+    <input type="hidden" name="cover" value={draft?.cover}>
+    <figure hidden={!draft?.cover}>
+      <img src={draft?.cover && `/admin/api/images/${draft.cover}`} alt="">
+      <input
+        name="coverAlt"
+        aria-label="Cover description"
+        placeholder="Describe the cover for people who can't see it"
+        value={draft?.coverAlt}
+      >
+    </figure>
+
+    <div id="body" data-body={draft?.body}></div>
+  </form>
+
+  <Footer slot="footer">
+    <span id="status">{draft ? "Saved" : "New draft"}</span>
+    <span id="actions">
+      {draft?.trashed ? (
+        <>
+          <button type="button" id="restore">
+            restore
+          </button>{" "}
+          <button type="button" id="delete">
+            delete forever
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" id="image">
+            cover
+          </button>{" "}
+          <button type="button" id="trash">
+            trash
+          </button>{" "}
+          <button type="button" id="publish">
+            publish
+          </button>
+        </>
+      )}
+    </span>
+  </Footer>
+</Root>
+
+<style>
+input,
+textarea {
+  width: 100%;
+}
+.title {
+  display: block;
+  margin-top: 2rem;
+  font: 2.25rem / 2.5rem var(--font-display);
+  field-sizing: content;
+  resize: none;
+}
+p {
+  margin: 1rem 0 2rem;
+}
+
+figure {
+  margin: 1rem 0 2rem;
+}
+figure img {
+  margin-bottom: 0;
+}
+
+#body :global(.cm-editor) {
+  outline: none;
+}
+#body :global(.cm-scroller) {
+  font-family: inherit;
+  line-height: 1.5;
+}
+#body :global(.cm-content) {
+  min-height: calc(100dvh - 29rem);
+  padding: 0;
+  caret-color: currentColor;
+}
+/* undo our image styles for the empty images it uses for spacing */
+#body :global(.cm-widgetBuffer) {
+  margin: 0;
+}
+#body :global(.cm-line) {
+  padding: 0;
+}
+#body :global(.blank) {
+  line-height: 1rem;
+}
+
+:global(footer) {
+  position: sticky;
+  bottom: 0;
+  margin-bottom: -1rem;
+  padding-top: 0.5rem;
+  background: Canvas;
+}
+</style>
+
+<script>
+import { createEditor, uploadImage } from "~/lib/editor";
+import { readingTime, slugify, wordCount } from "~/lib/utils";
+
+const $ = <T extends HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!;
+
+const form = $<HTMLFormElement>("main form");
+const status = $("#status");
+const [time, words] = $(".reading-time").children;
+const fields = form.elements as unknown as Record<string, HTMLInputElement>;
+
+const url = `/admin/api/drafts/${form.dataset.id}`;
+const key = `draft:${form.dataset.id}`;
+let etag = form.dataset.etag ?? "";
+let trashed = form.dataset.trashed === "true";
+let saving: Promise<boolean> | undefined;
+let timer: ReturnType<typeof setTimeout>;
+
+// pick up changes that never made it to the server
+const local = localStorage[key] && JSON.parse(localStorage[key]);
+
+const editor = createEditor(
+  $("#body"),
+  local?.draft.body ?? $("#body").dataset.body ?? "",
+  (view) => {
+    changed();
+    // the hare follows along as you type
+    const cursor = view.coordsAtPos(view.state.selection.main.head);
+    if (cursor)
+      dispatchEvent(
+        new PointerEvent("pointermove", {
+          clientX: cursor.left,
+          clientY: cursor.top,
+        }),
+      );
+  },
+);
+
+function read() {
+  const { title, tags, cover, coverAlt } = fields;
+  return {
+    title: title.value,
+    tags: tags.value.replaceAll("\u00a0", " "),
+    cover: cover.value,
+    coverAlt: coverAlt.value,
+    body: editor.state.doc.toString(),
+    trashed,
+  };
+}
+
+function show() {
+  const body = editor.state.doc.toString();
+  time.textContent = readingTime(body);
+  words.textContent = wordCount(body);
+  $("figure").hidden = !fields.cover.value;
+  if ($("#image"))
+    $("#image").textContent = fields.cover.value ? "remove cover" : "cover";
+  if (fields.cover.value)
+    $<HTMLImageElement>("figure img").src =
+      `/admin/api/images/${fields.cover.value}`;
+}
+
+// every change is kept in this browser until the server has it
+function changed() {
+  localStorage[key] = JSON.stringify({ etag, draft: read() });
+  status.textContent = "Saving...";
+  show();
+  clearTimeout(timer);
+  timer = setTimeout(save, 1000);
+}
+
+function save() {
+  clearTimeout(timer);
+  saving ??= send().finally(() => {
+    saving = undefined;
+  });
+  return saving;
+}
+
+async function send(): Promise<boolean> {
+  const sent = localStorage[key];
+  if (!sent) return true;
+  const res = await fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", "If-Match": etag },
+    body: JSON.stringify(JSON.parse(sent).draft),
+  }).catch(() => null);
+
+  if (res?.status === 412) {
+    conflict(await res.text());
+    return false;
+  }
+  if (!res?.ok) {
+    status.textContent = "Saved in this browser, retrying...";
+    timer = setTimeout(save, 5000);
+    return false;
+  }
+
+  etag = await res.text();
+  if (localStorage[key] !== sent) {
+    localStorage[key] = JSON.stringify({ etag, draft: read() });
+    return send();
+  }
+  localStorage.removeItem(key);
+  status.textContent = "Saved";
+  return true;
+}
+
+function conflict(current: string) {
+  status.innerHTML = `Changed elsewhere: <button type="button">keep mine</button> <button type="button">load theirs</button>`;
+  const [keep, load] = status.querySelectorAll("button");
+  keep.onclick = () => {
+    etag = current;
+    changed();
+  };
+  load.onclick = () => {
+    if (!confirm("Replace what you've written here?")) return;
+    localStorage.removeItem(key);
+    location.reload();
+  };
+}
+
+if (local) {
+  etag = local.etag;
+  for (const name of ["title", "tags", "cover", "coverAlt"])
+    fields[name].value = local.draft[name];
+  fields.tags.dispatchEvent(new Event("input"));
+  changed();
+}
+show();
+
+form.addEventListener("input", (event) => {
+  if ((event.target as HTMLInputElement).name) changed();
+});
+for (const field of [fields.title, fields.tags])
+  field.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    editor.focus();
+  });
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) save();
+});
+
+$("#image")?.addEventListener("click", () => {
+  if (fields.cover.value) {
+    fields.cover.value = "";
+    return changed();
+  }
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.onchange = async () => {
+    const path = await uploadImage(input.files![0]);
+    if (!path) return;
+    fields.cover.value = path;
+    changed();
+  };
+  input.click();
+});
+
+async function setTrashed(value: boolean) {
+  trashed = value;
+  changed();
+  if (await save()) location.href = "/admin";
+}
+$("#trash")?.addEventListener("click", () => setTrashed(true));
+$("#restore")?.addEventListener("click", () => setTrashed(false));
+
+$("#delete")?.addEventListener("click", async () => {
+  if (!confirm("Delete this draft and its images forever?")) return;
+  if (!(await save())) return;
+  const res = await fetch(url, { method: "DELETE" });
+  if (res.ok) location.href = "/admin";
+  else status.textContent = await res.text();
+});
+
+$("#publish")?.addEventListener("click", async () => {
+  if (!confirm(`Publish to /posts/${slugify(fields.title.value)}?`)) return;
+  if (!(await save())) return;
+  // nothing can be changed until we know if it worked
+  form.inert = true;
+  $("#actions").inert = true;
+  status.textContent = "Publishing...";
+  const res = await fetch(url, { method: "POST" }).catch(() => null);
+  const text = await res?.text();
+  if (!res?.ok) {
+    form.inert = false;
+    $("#actions").inert = false;
+    status.textContent = `Not published: ${text ?? "lost connection"}`;
+    return;
+  }
+  $("#actions").remove();
+  status.innerHTML = `Published! It'll be at <a href="/posts/${text}">/posts/${text}</a> in a minute.`;
+  $(".hare").click();
+});
+</script>

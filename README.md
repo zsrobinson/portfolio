@@ -1,18 +1,28 @@
 # Portfolio
 
-My original portfolio was written with [Hugo](https://gohugo.io/) and used the [PaperMod](https://github.com/adityatelange/hugo-PaperMod) theme. While this was a great option for me at the time, I wanted to have a little more control over how things looked. Since then, I've learned a lot more about web development and decided to tackle a redesign from scratch. This website uses the content-focused web framework [Astro](https://astro.build/) and relies on [React](https://react.dev/) and [shadcn/ui](https://ui.shadcn.com/) for some custom components.
+My original portfolio was written with [Hugo](https://gohugo.io/) and used the [PaperMod](https://github.com/adityatelange/hugo-PaperMod) theme. While this was a great option for me at the time, I wanted to have a little more control over how things looked. Since then, I've learned a lot more about web development and decided to tackle a redesign from scratch. This website uses the content-focused web framework [Astro](https://astro.build/).
 
 ## Local Development
 
 | Command                 | Action                                           |
 | :---------------------- | :----------------------------------------------- |
 | `npm install`           | Installs dependencies                            |
-| `npm run dev`           | Starts local dev server at `localhost:3000`      |
+| `npm run dev`           | Starts local dev server at `localhost:4321`      |
 | `npm run dev -- --host` | Starts local dev server on all interfaces        |
 | `npm run build`         | Build your production site to `./dist/`          |
 | `npm run preview`       | Preview your build locally, before deploying     |
 | `npm run astro ...`     | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro --help`  | Get help using the Astro CLI                     |
+
+## Drafts and Comments
+
+Drafts, their images, and comments are stored as files in an R2 bucket. Drafts are written at `/admin`, and publishing one commits it to this repository. Locally, everything works without any setup except for publishing: the bucket is simulated, `/admin` is open, and signing in to comment uses a stand-in account.
+
+In production, these need to be set up first:
+
+1. A Cloudflare Access application for `zsrobinson.com/admin`. Its audience tag goes in `cloudflare.config.ts`.
+2. A GitHub OAuth app with the callback URL `https://zsrobinson.com/api/github`. Its client ID goes in `cloudflare.config.ts`, and its client secret is the `GITHUB_CLIENT_SECRET` secret.
+3. A fine-grained GitHub token that can read and write the contents of this repository, as the `GITHUB_TOKEN` secret.
 
 ## License
 

@@ -1,0 +1,100 @@
+---
+import { getEntry } from "astro:content";
+import CommentThread from "~/components/comment-thread.astro";
+import HorizontalRule from "~/components/horizontal-rule.astro";
+import PostList from "~/components/post-list.astro";
+import Root from "~/layouts/root.astro";
+import { getUser } from "~/lib/auth";
+import { getAllComments, getBlocked } from "~/lib/comments";
+import { getDrafts } from "~/lib/drafts";
+import { localDate } from "~/lib/utils";
+
+export const prerender = false;
+
+const all = (await getDrafts()).map(({ id, title, body, edited, trashed }) => ({
+  id,
+  body,
+  data: { title: title || "Untitled", date: new Date(localDate(edited)) },
+  trashed,
+}));
+const drafts = all.filter((draft) => !draft.trashed);
+const trash = all.filter((draft) => draft.trashed);
+
+const posts = await Promise.all(
+  (await getAllComments()).map(async ({ post, comments }) => ({
+    post,
+    comments,
+    title: (await getEntry("posts", post))?.data.title ?? post,
+    names: comments.map(({ name }) => name).filter(Boolean),
+  })),
+);
+const everyone = posts.flatMap((post) => post.names);
+const user = await getUser(Astro.cookies);
+const blocked = await getBlocked();
+// everyone else can be unblocked next to their comments
+const others = blocked.filter((name) => !everyone.includes(name));
+---
+
+<Root title="Dashboard · Zachary Robinson" noIndex>
+  <div class="heading">
+    <h2>Drafts</h2>
+    <span class="dim">({drafts.length})</span>
+    <a href={`/admin/${crypto.randomUUID().slice(0, 8)}`}
+      >Write something new</a
+    >
+  </div>
+  <PostList posts={drafts} base="/admin" />
+
+  {trash.length > 0 && (
+    <details>
+      <summary>
+        Trash <span class="dim">({trash.length})</span>
+      </summary>
+      <PostList posts={trash} base="/admin" />
+    </details>
+  )}
+
+  <HorizontalRule />
+
+  <div class="heading">
+    <h2 id="comments">Comments</h2>
+    <span class="dim">({everyone.length})</span>
+  </div>
+  {posts.map(({ post, title, comments, names }) => (
+    <section>
+      <b>
+        <a href={`/posts/${post}#comments`}>{title}</a>
+      </b>{" "}
+      <span class="dim">({names.length})</span>
+      <CommentThread
+        comments={comments}
+        parent={null}
+        post={post}
+        user={user}
+        blocked={blocked}
+      />
+    </section>
+  ))}
+
+  {others.length > 0 && (
+    <form method="post" action="/admin/api/comments">
+      Also blocked:
+      {others.map((name) => (
+        <>
+          {name}{" "}
+          <button type="submit" name="unblock" value={name}>
+            unblock
+          </button>{" "}
+        </>
+      ))}
+    </form>
+  )}
+
+  <HorizontalRule slot="footer" />
+</Root>
+
+<style>
+section {
+  margin: 1rem 0 3rem;
+}
+</style>
